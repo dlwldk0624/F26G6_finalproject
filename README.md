@@ -17,11 +17,11 @@
 | Group | Group 6 |
 | Members | 이지아, 정예원, 최동빈 |
 | Selected textbook lesson | Lesson 5 |
-| Lesson topic | [Topic] |
+| Lesson topic | Happy Birthday Around the World |
 | Target learners | [School level and grade] |
 | Lesson duration | [e.g., 45 minutes] |
-| Learning Focus 1 | [Language learning area] |
-| Learning Focus 2 | [Language learning area] |
+| Learning Focus 1 | Grammar |
+| Learning Focus 2 | Reading |
 | Streamlit website | [Website link] |
 | Video tour | [Video link] |
 
@@ -204,6 +204,6 @@ and developing digital learning resources.]
 
 ---
 
-*Designed by Group [Number]*
+*Designed by Group 6*
 
 *Digital Literacy and English Education | Fall 2026*
