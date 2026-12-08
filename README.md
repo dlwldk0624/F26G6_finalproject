@@ -14,9 +14,9 @@
 
 | Item | Description |
 |---|---|
-| Group | Group [Number] |
-| Members | [Names] |
-| Selected textbook lesson | Lesson [3 or 5] |
+| Group | Group 6 |
+| Members | 이지아, 정예원, 최동빈 |
+| Selected textbook lesson | Lesson 5 |
 | Lesson topic | [Topic] |
 | Target learners | [School level and grade] |
 | Lesson duration | [e.g., 45 minutes] |
