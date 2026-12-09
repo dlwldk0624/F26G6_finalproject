@@ -65,13 +65,13 @@ The ⁠Grammar⁠ page is structured around two inductive observation cards: **O
 
 **Digital Resources**
 
-- (https://birthday-english-trip.streamlit.app/Grammar) and Supabase
-- The ⁠Grammar⁠ page guides self-paced inductive discovery through Observation Cards A & B, a distraction-free full-screen study mode, and instant-feedback quizzes, while Supabase saves each student's custom rules, example sentences, and quiz scores for review.
+- https://birthday-english-trip.streamlit.app/Grammar and Supabase
+- The ⁠Grammar⁠ page guides self-paced inductive discovery through **Observation Cards A & B, a distraction-free full-screen study mode**, and **instant-feedback quizzes**, while Supabase saves each student's custom rules, example sentences, and quiz scores for review.
 
 **Assessment and Feedback**
 
-- Learners: [How will learners check their own learning?]
-- Teacher: [How will the teacher monitor and assess learning?]
+- Learners: Receive immediate automated feedback for every quiz item and compare their written rules against the video explanations.
+- Teacher: Reviews saved student notes and quiz results in the database to check mastery of both Observation Cards.
 
 ### 4.2. Learning Focus 2: [Language Learning Area]
 
