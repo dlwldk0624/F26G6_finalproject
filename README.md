@@ -14,7 +14,7 @@
 | Learning Focus 1 | Grammar |
 | Learning Focus 2 | Reading |
 | Streamlit website | https://birthday-english-trip.streamlit.app |
-| Video tour | https://youtu.be/AAxFaIlCaRY?si=V8qWSxmfvzCPwllA |
+| Video tour | https://youtu.be/Or1lfZWXsmU?si=y2zKRt39rnrMZhFr |
 
 ## 2. Lesson Overview
 
