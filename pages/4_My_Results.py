@@ -262,10 +262,16 @@ def render_my_grammar_notes(user_id):
     examples = note.get("custom_examples") or ""
     with st.container(border=True):
         st.subheader("📚 My Grammar Rules")
-        st.text(rules) if rules else st.caption("No rules written yet.")
+        if rules:
+            st.text(rules)
+        else:
+            st.caption("No rules written yet.")
     with st.container(border=True):
         st.subheader("✍️ My Example Sentences")
-        st.text(examples) if examples else st.caption("No examples written yet.")
+        if examples:
+            st.text(examples)
+        else:
+            st.caption("No examples written yet.")
 
     left, right = st.columns(2)
     with left:
