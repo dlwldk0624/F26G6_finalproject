@@ -1,343 +1,156 @@
-from datetime import datetime
 import streamlit as st
-
-if st.session_state.get("final_challenge_submitted", False):
-
-    result = st.session_state.get("final_challenge_result")
-
-    if result:
-
-        total_score = result.get("total_score", 0)
-
-        st.subheader("🎉 Challenge Complete!")
-
-        col1, col2, col3 = st.columns(3)
-
-        with col1:
-            st.metric(
-                "Grammar",
-                f"{result.get('grammar_score', 0)} / 5",
-            )
-
-        with col2:
-            st.metric(
-                "Reading",
-                f"{result.get('reading_score', 0)} / 5",
-            )
-
-        with col3:
-            st.metric(
-                "Total",
-                f"{total_score} / 10",
-            )
-
-        if total_score == 10:
-            st.markdown(
-                "### 🎉 Excellent! You completed the challenge perfectly!"
-            )
-
-        elif total_score >= 6:
-            st.markdown(
-                "### 👍 Good job! Review any questions you missed."
-            )
-
-        else:
-            st.markdown(
-                "### 💪 Keep practicing! "
-                "Review the Grammar and Reading lessons, then try again."
-            )
-
-        st.caption(
-            "Your result is currently stored in this browser session. "
-            "Permanent database saving is not configured in the supplied project files."
-        )
-
-        col1, col2 = st.columns(2)
-
-        with col1:
-            if st.button(
-                "🔄 Retake Challenge",
-                type="primary",
-                use_container_width=True,
-            ):
-                st.session_state.final_challenge_answers = {}
-                st.session_state.final_challenge_index = 0
-                st.session_state.final_challenge_submitted = False
-                st.session_state.final_challenge_result = None
-                st.session_state.final_challenge_attempt += 1
-                st.rerun()
-
-        with col2:
-            if st.button(
-                "📊 View My Results",
-                use_container_width=True,
-            ):
-                st.switch_page(
-                    "pages/4_My_Results.py"
-                )
-
-    st.stop()
-
-idx = st.session_state.final_challenge_index
-
-idx = max(
-    0,
-    min(
-        idx,
-        len(ALL_QUESTIONS) - 1,
-    ),
-)
-
-st.session_state.final_challenge_index = idx
-
-current = ALL_QUESTIONS[idx]
-
-answered = len(
-    st.session_state.final_challenge_answers
-)
-
-st.progress(
-    (idx + 1) / len(ALL_QUESTIONS),
-    text=(
-        f"Question {idx + 1} of {len(ALL_QUESTIONS)} "
-        f"· {answered} answered"
-    ),
-)
-
-if idx < len(GRAMMAR_QUESTIONS):
-
-    section_name = "Grammar"
-
-    section_count = (
-        f"Grammar · Question {idx + 1} "
-        f"of {len(GRAMMAR_QUESTIONS)}"
-    )
-
-else:
-
-    section_name = "Reading"
-
-    reading_question_number = (
-        idx - len(GRAMMAR_QUESTIONS) + 1
-    )
-
-    section_count = (
-        f"Reading · Question {reading_question_number} "
-        f"of {len(READING_QUESTIONS)}"
-    )
-
-section_icon = (
-    "🧩"
-    if section_name == "Grammar"
-    else "📖"
-)
-
-st.markdown(
-    f"### {section_icon} {section_name}"
-)
-
-st.caption(
-    section_count
-)
-
-if section_name == "Reading":
-
-    with st.container(
-        border=True
-    ):
-
-        st.markdown(
-            "**Read the passage and answer the questions.**"
-        )
-
-        st.write(
-            READING_PASSAGE
-        )
-
-with st.container(
-    border=True
-):
-
-    st.markdown(
-        f"#### Question {idx + 1}"
-    )
-
-    st.markdown(
-        current["question"]
-    )
-
-    if current.get("skill"):
-
-        st.caption(
-            f"Reading skill: {current['skill']}"
-        )
-
-    previous_answer = (
-        st.session_state
-        .final_challenge_answers
-        .get(current["id"])
-    )
-
-    if previous_answer in current["options"]:
-
-        default_index = (
-            current["options"]
-            .index(previous_answer)
-        )
-
-    else:
-
-        default_index = None
-
-    selected = st.radio(
-        "Choose one answer:",
-        current["options"],
-        index=default_index,
-        key=(
-            f"challenge_"
-            f"{st.session_state.final_challenge_attempt}_"
-            f"{current['id']}"
-        ),
-        label_visibility="collapsed",
-    )
-
-    if selected is not None:
-
-        st.session_state.final_challenge_answers[
-            current["id"]
-        ] = selected
-
-nav_left, nav_mid, nav_right = st.columns(
-    [1, 2, 1]
-)
-
-with nav_left:
-
-    if st.button(
-        "← Previous",
-        disabled=(idx == 0),
-        use_container_width=True,
-    ):
-
-        st.session_state.final_challenge_index -= 1
-        st.rerun()
-
-with nav_mid:
-
-    current_answered = len(
-        st.session_state.final_challenge_answers
-    )
-
-    st.caption(
-        f"{current_answered} / "
-        f"{len(ALL_QUESTIONS)} answers selected",
-        text_alignment="center",
-    )
-
-with nav_right:
-
-    if idx < len(ALL_QUESTIONS) - 1:
-
-        if st.button(
-            "Next →",
-            type="primary",
-            use_container_width=True,
-        ):
-
-            st.session_state.final_challenge_index += 1
-            st.rerun()
-
-st.divider()
-
-if idx == len(ALL_QUESTIONS) - 1:
-
-    missing = [
-        question
-        for question in ALL_QUESTIONS
-        if question["id"]
-        not in st.session_state.final_challenge_answers
-    ]
-
-    if missing:
-
-        st.warning(
-            "Please answer all questions before submitting. "
-            f"{len(missing)} question(s) left."
-        )
-
-    if st.button(
-        "✅ Submit Challenge",
-        type="primary",
-        disabled=bool(missing),
-        use_container_width=True,
-    ):
-
-        grammar_score = sum(
-            st.session_state.final_challenge_answers.get(
-                question["id"]
-            )
-            == question["answer"]
-            for question in GRAMMAR_QUESTIONS
-        )
-
-        reading_score = sum(
-            st.session_state.final_challenge_answers.get(
-                question["id"]
-            )
-            == question["answer"]
-            for question in READING_QUESTIONS
-        )
-
-        result = {
-            "lesson_id": LESSON_ID,
-            "grammar_score": int(
-                grammar_score
-            ),
-            "reading_score": int(
-                reading_score
-            ),
-            "total_score": int(
-                grammar_score
-                + reading_score
-            ),
-            "total_questions": len(
-                ALL_QUESTIONS
-            ),
-            "answers": dict(
-                st.session_state.final_challenge_answers
-            ),
-            "submitted_at": datetime.now().isoformat(
-                timespec="seconds"
-            ),
-            "attempt": (
-                st.session_state.final_challenge_attempt
-            ),
-            "user_id": (
-                user.get("id")
-                if isinstance(user, dict)
-                else None
-            ),
-        }
-
-        history = st.session_state.get(
-            "challenge_results_history",
-            [],
-        )
-
-        history.append(
-            result
-        )
-
-        st.session_state.challenge_results_history = (
-            history
-        )
-
-        st.session_state.final_challenge_result = (
-            result
-        )
-
-        st.session_state.final_challenge_submitted = (
-            True
-        )
-
-        st.rerun()
+from datetime import datetime
+
+LESSON_ID = "Lesson 5"
+
+user = st.session_state.get("user")
+
+READING_PASSAGE = """
+It is the last week of the International Youth Camp. Tomorrow is July 15th. It is Hajun’s birthday! That evening, his friends make a secret plan. “Let’s have a party for Hajun,” says Diego.
+
+At dinner, Mei says, “Happy birthday, Hajun! You’re thirteen tomorrow!” Lena stops her. “No, no! Don’t say it early!” “Why not?” Mei asks. “Because in Germany, an early ‘happy birthday’ brings bad luck,” Lena says. Everyone laughs. “Okay, let’s wait until tomorrow!”
+
+The next morning, Hajun gets a surprise. The camp cook gives him a bowl of seaweed soup. “In Korea, we eat seaweed soup on our birthday,” Hajun says. “Why?” asks Lucas. “Because mothers eat it after they have a baby. It reminds us of our moms.”
+
+At lunch, Mei brings a big bowl of long noodles. “In China, we eat long noodles on birthdays.” “Why are they so long?” Hajun asks. “Long noodles mean a long life. So don’t cut them!” Hajun eats a very long noodle. Everyone claps.
+
+In the evening, Diego hangs a colorful piñata. “In Mexico, we hit a piñata at birthday parties.” Hajun covers his eyes and swings a stick. Pop! Candy falls everywhere. Then Lucas gently pulls Hajun’s ear. “One, two, three … thirteen!” “Ouch! What are you doing?” “In Brazil, we pull the birthday person’s ear, once for each year!”
+
+Finally, the friends bring a cake with thirteen candles. “Make a wish!” they shout. Hajun closes his eyes and makes a wish. Then he blows out the candles. “This is my best birthday! I have birthday traditions from five countries.” Lena smiles. “Now I can say it. Happy birthday, Hajun!”
+"""
+
+GRAMMAR_QUESTIONS = [
+    {
+        "id": "g1",
+        "question": "Choose the best word to complete the dialogue.\n\nA: _________ is your sister's birthday?\nB: It’s on April 2nd.",
+        "options": [
+            "Why",
+            "When",
+            "Where",
+            "What",
+        ],
+        "answer": "When",
+    },
+    {
+        "id": "g2",
+        "question": "Choose the best word to complete the sentence.\n\nWhy do you eat cake on your birthday?\n_________ it is sweet and delicious!",
+        "options": [
+            "When",
+            "Because",
+            "Where",
+            "What",
+        ],
+        "answer": "Because",
+    },
+    {
+        "id": "g3",
+        "question": "Which sentence is grammatically correct?",
+        "options": [
+            "My birthday is in August 3.",
+            "My birthday is on August 3th.",
+            "My birthday is on August 3rd.",
+            "My birthday is at August 3nd.",
+        ],
+        "answer": "My birthday is on August 3rd.",
+    },
+    {
+        "id": "g4",
+        "question": "What is the correct ordinal form of 12?",
+        "options": [
+            "12nd",
+            "12rd",
+            "12th",
+            "12st",
+        ],
+        "answer": "12th",
+    },
+    {
+        "id": "g5",
+        "question": "Which preposition should be used before a specific date?\n\nMy birthday is ______ July 15th.",
+        "options": [
+            "in",
+            "on",
+            "at",
+            "from",
+        ],
+        "answer": "on",
+    },
+]
+
+READING_QUESTIONS = [
+    {
+        "id": "r1",
+        "skill": "Skimming",
+        "question": "What is the main idea of the passage?",
+        "options": [
+            "Hajun learns about birthday traditions from different countries.",
+            "Hajun learns how to cook at camp.",
+            "Hajun plans a trip to Germany.",
+        ],
+        "answer": "Hajun learns about birthday traditions from different countries.",
+    },
+    {
+        "id": "r2",
+        "skill": "Scanning",
+        "question": "When is Hajun’s birthday?",
+        "options": [
+            "July 14th",
+            "July 15th",
+            "July 16th",
+        ],
+        "answer": "July 15th",
+    },
+    {
+        "id": "r3",
+        "skill": "Scanning",
+        "question": "Which country is connected with the piñata?",
+        "options": [
+            "Brazil",
+            "Mexico",
+            "China",
+        ],
+        "answer": "Mexico",
+    },
+    {
+        "id": "r4",
+        "skill": "Reading Comprehension",
+        "question": "Why does Lena stop Mei from saying 'Happy birthday' early?",
+        "options": [
+            "She wants to eat the cake first.",
+            "An early birthday greeting brings bad luck in Germany.",
+            "She does not know Hajun’s age.",
+        ],
+        "answer": "An early birthday greeting brings bad luck in Germany.",
+    },
+    {
+        "id": "r5",
+        "skill": "Reading Comprehension",
+        "question": "What makes this birthday special for Hajun?",
+        "options": [
+            "He celebrates traditions from five countries.",
+            "He travels to five different countries.",
+            "He makes a piñata by himself.",
+        ],
+        "answer": "He celebrates traditions from five countries.",
+    },
+]
+
+ALL_QUESTIONS = GRAMMAR_QUESTIONS + READING_QUESTIONS
+
+if "final_challenge_answers" not in st.session_state:
+    st.session_state.final_challenge_answers = {}
+
+if "final_challenge_index" not in st.session_state:
+    st.session_state.final_challenge_index = 0
+
+if "final_challenge_submitted" not in st.session_state:
+    st.session_state.final_challenge_submitted = False
+
+if "final_challenge_result" not in st.session_state:
+    st.session_state.final_challenge_result = None
+
+if "final_challenge_attempt" not in st.session_state:
+    st.session_state.final_challenge_attempt = 1
+
+if "challenge_results_history" not in st.session_state:
+    st.session_state.challenge_results_history = []
