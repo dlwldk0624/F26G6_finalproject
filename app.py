@@ -1,9 +1,13 @@
 import base64
 import json
 import logging
+import hashlib
+import re
+import time
 
 import streamlit as st
 from supabase import create_client
+from supabase.lib.client_options import ClientOptions
 
 st.set_page_config(
     page_title="Lesson 5: Happy Birthday Around the World",
@@ -29,131 +33,298 @@ def is_privileged_key(key):
         return False
 
 
+def auth_config():
+    url = str(st.secrets["SUPABASE_URL"]).strip()
+    key = str(st.secrets["SUPABASE_KEY"]).strip()
+    if not url or not key or is_privileged_key(key):
+        raise ValueError("Invalid student authentication configuration")
+    return url, key
+
+
+def new_student_client():
+    url, key = auth_config()
+    return create_client(url, key)
+
+
 def get_supabase_client():
     client = st.session_state.get("supabase_client")
     if client is not None:
         return client
-
     try:
-        url = str(st.secrets["SUPABASE_URL"]).strip()
-        key = str(st.secrets["SUPABASE_KEY"]).strip()
-
-        if not url or not key:
-            raise ValueError("Missing Supabase configuration")
-
-        if is_privileged_key(key):
-            logger.warning("Use a publishable or anon key for student accounts.")
-            return None
-
-        client = create_client(url, key)
+        client = new_student_client()
         st.session_state["supabase_client"] = client
         return client
-
     except Exception as exc:
         logger.warning("Supabase setup failed (%s)", type(exc).__name__)
         return None
 
 
+def lookup_config():
+    url, _ = auth_config()
+    key = str(st.secrets["SUPABASE_LOOKUP_KEY"]).strip()
+    if not is_privileged_key(key):
+        raise ValueError("Missing server-only lookup credential")
+    return url, key
+
+
+def accounts_available():
+    try:
+        lookup_config()
+        return get_supabase_client() is not None
+    except Exception:
+        return False
+
+
+def login_email(username):
+    url, key = lookup_config()
+    lookup = create_client(
+        url, key,
+        options=ClientOptions(auto_refresh_token=False, persist_session=False),
+    )
+    result = lookup.rpc(
+        "lookup_student_login_email", {"requested_username": username}
+    ).execute().data
+    return result if isinstance(result, str) and result else None
+
+
+def own_username(client, uid):
+    rows = (client.table("student_usernames").select("username")
+            .eq("user_id", str(uid)).limit(1).execute().data)
+    return rows[0]["username"] if rows else None
+
+
+def valid_username(value):
+    return re.fullmatch(r"[a-z0-9_]{3,24}", value) is not None
+
+
+def valid_email(value):
+    return len(value) <= 254 and re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value) is not None
+
+
+def cooldown(key, seconds):
+    now = time.monotonic()
+    previous = st.session_state.get(key, float("-inf"))
+    if now - previous < seconds:
+        return False
+    st.session_state[key] = now
+    return True
+
+
+def discard_client(client):
+    if client is not None:
+        try:
+            if client.auth.get_session():
+                client.auth.sign_out({"scope": "local"})
+        except Exception as exc:
+            logger.warning("Session cleanup failed (%s)", type(exc).__name__)
+
+
+def cancel_recovery():
+    record = st.session_state.pop("auth_recovery", None)
+    if record:
+        discard_client(record.get("client"))
+
+
 def reset_account_state(client=None, user=None):
+    cancel_recovery()
     st.session_state.clear()
     st.session_state["user"] = user
     if client is not None:
         st.session_state["supabase_client"] = client
 
 
-def activate_account(client, response):
-    reset_account_state(
-        client=client,
-        user={
-            "id": str(response.user.id),
-            "email": response.user.email,
-        },
-    )
+def activate_account(client, response, username):
+    if not response.user or not response.session or not username:
+        raise RuntimeError("Verified student account required")
+    reset_account_state(client=client, user={
+        "id": str(response.user.id), "email": response.user.email,
+        "username": username,
+    })
 
 
-def sign_in(email, password):
-    email = email.strip()
-    if not email or not password:
-        return False, "Please enter your email and password."
-
-    client = get_supabase_client()
-    if client is None:
-        return False, "Student accounts are unavailable. Please use guest mode."
-
+def sign_in(username, password):
+    username = username.strip().lower()
+    if not valid_username(username) or not password:
+        return False, "Enter your Student ID and password."
+    if not cooldown("auth_login_time", 2):
+        return False, "Please wait a moment and try again."
+    client = None
     try:
-        response = client.auth.sign_in_with_password(
-            {"email": email, "password": password}
-        )
-
+        email = login_email(username)
+        client = new_student_client()
+        if not email:
+            email = "unknown-" + hashlib.sha256(username.encode()).hexdigest()[:24] + "@example.invalid"
+        response = client.auth.sign_in_with_password({"email": email, "password": password})
         if response.user and response.session:
-            activate_account(client, response)
+            actual = own_username(client, response.user.id)
+            if actual != username:
+                raise RuntimeError("Username mismatch")
+            activate_account(client, response, actual)
             return True, "Successfully signed in!"
-
-        st.session_state.pop("supabase_client", None)
-        return False, "Sign in failed. Please try again."
-
+        raise RuntimeError("No session")
     except Exception as exc:
-        st.session_state.pop("supabase_client", None)
+        discard_client(client)
         logger.warning("Sign in failed (%s)", type(exc).__name__)
-        return False, "Sign in failed. Check your email, password, and email confirmation."
+        return False, "Sign in failed. Check your ID, password, and email verification."
 
 
-def sign_up(email, password):
-    email = email.strip()
-    if not email or not password:
-        return False, "Please enter your email and password."
-
-    if len(password) < 6:
-        return False, "Password must contain at least 6 characters."
-
-    client = get_supabase_client()
-    if client is None:
-        return False, "Student accounts are unavailable. Please use guest mode."
-
+def sign_up(username, email, password, confirmation):
+    username = username.strip().lower()
+    email = email.strip().lower()
+    if not valid_username(username):
+        return False, "Use 3–24 letters, numbers, or underscores for your ID."
+    if not valid_email(email):
+        return False, "Enter a valid recovery email."
+    if len(password) < 8 or password != confirmation:
+        return False, "Use at least 8 characters and enter matching passwords."
+    if not cooldown("auth_email_time", 60):
+        return False, "Wait 60 seconds before requesting another email."
+    client = None
     try:
-        response = client.auth.sign_up(
-            {"email": email, "password": password}
-        )
-
-        if response.user and response.session:
-            activate_account(client, response)
-            return True, "Account created. You are now signed in!"
-
-        if response.user:
-            return True, (
-                "Check your email for a confirmation link if required. "
-                "Then sign in with your email and password."
-            )
-
-        st.session_state.pop("supabase_client", None)
-        return False, "Sign up failed. Please try again."
-
+        client = new_student_client()
+        response = client.auth.sign_up({
+            "email": email, "password": password,
+            "options": {"data": {"student_username": username}},
+        })
+        if response.session:
+            discard_client(client)
+            return False, "Email confirmation must be enabled by the teacher before registration."
+        if not response.user:
+            raise RuntimeError("Signup not completed")
+        st.session_state["auth_pending_signup"] = {"email": email, "username": username}
+        return True, "If registration is available, check your email for the verification code below."
     except Exception as exc:
-        st.session_state.pop("supabase_client", None)
+        discard_client(client)
         logger.warning("Sign up failed (%s)", type(exc).__name__)
-        return False, "Sign up failed. Check your email and password requirements."
+        return False, "Registration could not be completed. Try a different ID or contact your teacher."
+
+
+def verify_signup(token):
+    pending = st.session_state.get("auth_pending_signup")
+    if not pending or not token.strip().isdigit():
+        return False, "Enter the verification code from your email."
+    if not cooldown("auth_verify_time", 2):
+        return False, "Please wait a moment."
+    client = None
+    try:
+        client = new_student_client()
+        response = client.auth.verify_otp({"email": pending["email"], "token": token.strip(), "type": "email"})
+        if not response.user or not response.session:
+            raise RuntimeError("No verified session")
+        username = own_username(client, response.user.id)
+        if username != pending["username"]:
+            raise RuntimeError("Signup username mismatch")
+        activate_account(client, response, username)
+        return True, "Email verified. You are now signed in!"
+    except Exception as exc:
+        discard_client(client)
+        logger.warning("Signup verification failed (%s)", type(exc).__name__)
+        return False, "Verification failed. Check the code or use Find Account if you already have an account."
+
+
+def send_recovery(email):
+    email = email.strip().lower()
+    if not valid_email(email):
+        return False, "Enter your registered recovery email."
+    if not cooldown("auth_email_time", 60):
+        return False, "Wait 60 seconds before requesting another email."
+    cancel_recovery()
+    try:
+        new_student_client().auth.reset_password_for_email(email)
+    except Exception as exc:
+        logger.warning("Recovery request failed (%s)", type(exc).__name__)
+    st.session_state["auth_recovery"] = {"email": email, "verified": False}
+    return True, "If an account exists, a verification code will be sent to that email."
+
+
+def verify_recovery(token):
+    record = st.session_state.get("auth_recovery")
+    if not record or not token.strip().isdigit():
+        return False, "Enter the verification code from your email."
+    if not cooldown("auth_verify_time", 2):
+        return False, "Please wait a moment."
+    client = None
+    try:
+        client = new_student_client()
+        response = client.auth.verify_otp({"email": record["email"], "token": token.strip(), "type": "recovery"})
+        if not response.user or not response.session:
+            raise RuntimeError("No verified recovery session")
+        uid = str(response.user.id)
+        username = own_username(client, uid)
+        record.update(verified=True, client=client, uid=uid, username=username, expires=time.monotonic()+600)
+        return True, "Identity verified."
+    except Exception as exc:
+        discard_client(client)
+        logger.warning("Recovery verification failed (%s)", type(exc).__name__)
+        return False, "Invalid or expired code. Request a new code if needed."
+
+
+def verified_recovery():
+    record = st.session_state.get("auth_recovery")
+    if not record or not record.get("verified"):
+        raise RuntimeError("Verify your email first")
+    if time.monotonic() >= record["expires"]:
+        cancel_recovery()
+        raise RuntimeError("Recovery expired")
+    session = record["client"].auth.get_session()
+    if not session or str(session.user.id) != record["uid"]:
+        cancel_recovery()
+        raise RuntimeError("Invalid recovery session")
+    return record
+
+
+def claim_username(username):
+    username = username.strip().lower()
+    if not valid_username(username):
+        return False, "Use 3–24 letters, numbers, or underscores."
+    try:
+        record = verified_recovery()
+        result = record["client"].rpc("claim_student_username", {"requested_username": username}).execute().data
+        if not isinstance(result, str) or not valid_username(result):
+            raise RuntimeError("ID unavailable")
+        record["username"] = result
+        return True, "Your Student ID has been set."
+    except Exception as exc:
+        logger.warning("ID setup failed (%s)", type(exc).__name__)
+        return False, "Could not set this ID. Try another ID or verify your email again."
+
+
+def reset_password(password, confirmation):
+    if len(password) < 8 or password != confirmation:
+        return False, "Use at least 8 characters and enter matching passwords."
+    try:
+        record = verified_recovery()
+        client = record["client"]
+        response = client.auth.update_user({"password": password})
+        if not response.user or str(response.user.id) != record["uid"]:
+            raise RuntimeError("Password update not confirmed")
+        try:
+            client.auth.sign_out({"scope": "global"})
+        except Exception as exc:
+            logger.warning("Global session revocation failed (%s)", type(exc).__name__)
+        cancel_recovery()
+        return True, "Password updated. Sign in with your Student ID and new password."
+    except Exception as exc:
+        logger.warning("Password reset failed (%s)", type(exc).__name__)
+        return False, "Password could not be changed. Check the password rules or verify your email again."
 
 
 def sign_out():
     client = st.session_state.get("supabase_client")
-    remote_ok = True
-
     try:
         if client is not None:
             client.auth.sign_out({"scope": "local"})
+        return True, "Successfully signed out."
     except Exception as exc:
-        remote_ok = False
         logger.warning("Sign out failed (%s)", type(exc).__name__)
+        return False, "Signed out of this app, but server sign-out could not be confirmed."
     finally:
         reset_account_state()
 
-    if remote_ok:
-        return True, "Successfully signed out."
 
-    return False, (
-        "You have been signed out of this app, but the server "
-        "could not confirm sign-out."
-    )
+def notify_and_rerun(ok, message):
+    st.session_state["account_notice"] = (ok, message)
+    st.rerun()
 
 
 def render_instructions():
@@ -183,8 +354,9 @@ def render_instructions():
             st.link_button("Watch on YouTube", APP_TOUR_VIDEO_URL.strip())
         else:
             st.info(
-                "🎥 The app tour video is coming soon. "
-                "You can follow the written instructions below to get started."
+                "🎥 App Tour Video — Coming Soon. "
+                "Watch this space for the app tutorial. "
+                "For now, follow the written instructions below."
             )
 
     st.divider()
@@ -225,7 +397,8 @@ def render_instructions():
         st.markdown(
             "Make a prediction, read or listen to the story, practice skimming "
             "and scanning, check your understanding, and find grammar expressions "
-            "in the text. Visit five countries using the interactive map."
+            "in the text. Visit five countries using the interactive map or country "
+            "buttons to explore their birthday traditions and hear local greetings."
         )
         st.caption(
             "Before Reading → Read / Listen → Skimming → Scanning → "
@@ -252,8 +425,8 @@ def render_instructions():
     st.markdown(
         """
         - **Navigate:** Use the menu on the left to move between pages.
-        - **Student account:** Sign in before learning if student accounts are enabled.
-        - **Guest mode:** You can study without signing in. Some records are only kept in the current session.
+        - **Student account:** Sign in with your Student ID before starting your activities if student accounts are enabled. Use your recovery email to find your ID or reset your password.
+        - **Guest mode:** You can study without signing in. Guest records and unsaved work may disappear when you sign in, sign out, or close the session.
         - **Save your work:** Grammar and Reading practice can be saved when the database is connected and you are signed in. Final Challenge records are currently session-based.
         - **Focus mode:** Use Full Screen in Grammar or Reading for fewer distractions, and exit it to return to the menu.
         """
@@ -265,7 +438,7 @@ def render_instructions():
         type="primary",
         use_container_width=True,
     ):
-        st.switch_page("pages/1_Grammar.py")
+        st.switch_page(grammar_page)
 
 
 instructions_page = st.Page(
@@ -309,89 +482,108 @@ if "user" not in st.session_state:
 
 if st.session_state.get("user") and st.session_state.get("supabase_client") is None:
     reset_account_state()
-    st.session_state["account_notice"] = (
-        False, "Your session is unavailable. Please sign in again."
-    )
+    st.session_state["account_notice"] = (False, "Please sign in again.")
 
 with st.sidebar:
     st.header("👤 Student Account")
-
     notice = st.session_state.pop("account_notice", None)
     if notice:
-        ok, message = notice
-        if ok:
-            st.success(message)
-        else:
-            st.warning(message)
+        (st.success if notice[0] else st.warning)(notice[1])
 
-    supabase_configured = get_supabase_client() is not None
     user = st.session_state.get("user")
+    configured = accounts_available()
+    recovery = st.session_state.get("auth_recovery")
+    if recovery and recovery.get("verified") and time.monotonic() >= recovery["expires"]:
+        cancel_recovery()
+        st.warning("Recovery expired. Request a new code.")
 
     if user:
-        st.success(f"Signed in as:\n\n**{user['email'] or 'Student'}**")
+        st.success("Signed in as:")
+        st.write(user.get("username") or "Student")
         if st.button("Sign Out", use_container_width=True):
-            st.session_state["account_notice"] = sign_out()
-            st.rerun()
-
+            ok, msg = sign_out()
+            notify_and_rerun(ok, msg)
     else:
-        if not supabase_configured:
-            st.info(
-                "💡 Guest mode is active. "
-                "Connect Supabase in Streamlit Secrets "
-                "to enable student accounts."
-            )
+        if not configured:
+            st.info("💡 Guest mode is active. Student accounts are not configured yet.")
 
-        auth_tab1, auth_tab2 = st.tabs(["Sign In", "Sign Up"])
-
-        with auth_tab1:
+        login_tab, signup_tab, recovery_tab = st.tabs(["Sign In", "Sign Up", "Find Account"])
+        with login_tab:
             with st.form("login_form", clear_on_submit=True):
-                email = st.text_input(
-                    "Email",
-                    placeholder="student@example.com",
-                    key="login_email",
-                )
-                password = st.text_input(
-                    "Password", type="password", key="login_password"
-                )
-                submitted = st.form_submit_button(
-                    "Sign In", use_container_width=True,
-                    disabled=not supabase_configured,
-                )
-
-                if submitted:
-                    ok, msg = sign_in(email, password)
+                username = st.text_input("Student ID", placeholder="student01")
+                password = st.text_input("Password", type="password")
+                if st.form_submit_button("Sign In", use_container_width=True, disabled=not configured):
+                    ok, msg = sign_in(username, password)
                     if ok:
-                        st.session_state["account_notice"] = (ok, msg)
-                        st.rerun()
+                        notify_and_rerun(ok, msg)
                     else:
                         st.error(msg)
+            st.caption("Forgot your ID or password? Open Find Account.")
 
-        with auth_tab2:
+        with signup_tab:
             with st.form("signup_form", clear_on_submit=True):
-                new_email = st.text_input(
-                    "Email",
-                    key="signup_email",
-                    placeholder="student@example.com",
-                )
-                new_password = st.text_input(
-                    "Password (6+ characters)",
-                    type="password",
-                    key="signup_password",
-                )
-                submitted = st.form_submit_button(
-                    "Sign Up", use_container_width=True,
-                    disabled=not supabase_configured,
-                )
+                new_id = st.text_input("Student ID", key="signup_id", placeholder="student01")
+                email = st.text_input("Recovery Email", key="signup_email")
+                new_password = st.text_input("Password (8+ characters)", type="password", key="signup_password")
+                confirmation = st.text_input("Confirm Password", type="password", key="signup_confirm")
+                if st.form_submit_button("Create Account", use_container_width=True, disabled=not configured):
+                    ok, msg = sign_up(new_id, email, new_password, confirmation)
+                    (st.success if ok else st.error)(msg)
+            if st.session_state.get("auth_pending_signup"):
+                with st.form("signup_verify", clear_on_submit=True):
+                    code = st.text_input("Email verification code", type="password")
+                    if st.form_submit_button("Verify Email", disabled=not configured):
+                        ok, msg = verify_signup(code)
+                        if ok:
+                            notify_and_rerun(ok, msg)
+                        else:
+                            st.error(msg)
+            st.caption("Use your recovery email if you forget your ID or password.")
 
-                if submitted:
-                    ok, msg = sign_up(new_email, new_password)
-                    if ok and st.session_state.get("user"):
-                        st.session_state["account_notice"] = (ok, msg)
-                        st.rerun()
-                    elif ok:
-                        st.success(msg)
-                    else:
-                        st.error(msg)
+        with recovery_tab:
+            st.subheader("Find ID / Reset Password")
+            record = st.session_state.get("auth_recovery")
+            if not record or not record.get("verified"):
+                with st.form("recover_send", clear_on_submit=True):
+                    email = st.text_input("Registered recovery email", key="recover_email")
+                    if st.form_submit_button("Send Verification Code", disabled=not configured):
+                        ok, msg = send_recovery(email)
+                        (st.success if ok else st.error)(msg)
+                if st.session_state.get("auth_recovery"):
+                    with st.form("recover_verify", clear_on_submit=True):
+                        code = st.text_input("Verification code", type="password", key="recover_code")
+                        if st.form_submit_button("Verify Code", disabled=not configured):
+                            ok, msg = verify_recovery(code)
+                            if ok:
+                                notify_and_rerun(ok, msg)
+                            else:
+                                st.error(msg)
+            else:
+                if record.get("username"):
+                    st.success("Your Student ID:")
+                    st.code(record["username"], language=None)
+                    with st.form("recover_password", clear_on_submit=True):
+                        new = st.text_input("New Password (8+ characters)", type="password")
+                        confirm = st.text_input("Confirm New Password", type="password")
+                        if st.form_submit_button("Reset Password", disabled=not configured):
+                            ok, msg = reset_password(new, confirm)
+                            if ok:
+                                notify_and_rerun(ok, msg)
+                            else:
+                                st.error(msg)
+                else:
+                    st.info("This account does not have a Student ID yet. Choose one to keep your existing account and learning records.")
+                    with st.form("recover_claim", clear_on_submit=True):
+                        new_id = st.text_input("Choose a Student ID")
+                        if st.form_submit_button("Set Student ID", disabled=not configured):
+                            ok, msg = claim_username(new_id)
+                            if ok:
+                                notify_and_rerun(ok, msg)
+                            else:
+                                st.error(msg)
+            if st.session_state.get("auth_recovery") and st.button("Close Recovery", key="close_recovery"):
+                cancel_recovery()
+                st.rerun()
 
 st.session_state["instructions_page"] = instructions_page
 current_page.run()
