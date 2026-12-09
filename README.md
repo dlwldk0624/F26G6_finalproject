@@ -13,8 +13,8 @@
 | Lesson duration | 45 minutes |
 | Learning Focus 1 | Grammar |
 | Learning Focus 2 | Reading |
-| Streamlit website | [Website link] |
-| Video tour | [Video link] |
+| Streamlit website | https://birthday-english-trip.streamlit.app |
+| Video tour | https://youtu.be/AAxFaIlCaRY?si=V8qWSxmfvzCPwllA |
 
 ## 2. Lesson Overview
 
@@ -118,13 +118,13 @@ Students explore country-by-country reading cards (e.g., Korea, China, Mexico, A
 
 ## 6. Video Tour
 
-- **Video title:** [Title]
-- **Duration:** [3–5 minutes]
+- **Video title:** App Tour Video
+- **Duration:** 5 minutes
 - **Language:** English
-- **Video link:** [Insert link]
+- **Video link:** https://youtu.be/AAxFaIlCaRY?si=V8qWSxmfvzCPwllA
 
-[Briefly describe what visitors can learn from your
-guided tour of the website.]
+Visitors will get a quick overview of the **Birthday English Trip** web app and see how to navigate its main pages, use key learning features like the Observation Cards, TTS reading support, and quizzes, and save their notes and scores.
+
 
 ## 7. Design Rationale
 
@@ -175,8 +175,8 @@ Consider the following questions:
 - ✅ Tested all learning activities and functions
 - ✅ Checked classroom usability
 - ✅ Deployed the app to Streamlit Cloud
-- [ ] Created a 3–5 minute video tour in English
-- [ ] Added the video link to the website
+- ✅ Created a 3–5 minute video tour in English
+- ✅ Added the video link to the website
 - ✅ Prepared two representative activity demonstrations
 - ✅ Prepared the group presentation
 - [ ] Prepared AI conversation share links and PDFs for submission
