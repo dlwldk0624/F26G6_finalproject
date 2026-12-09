@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -8,10 +9,11 @@ from streamlit.errors import StreamlitAPIException
 LESSON_ID = "Lesson 5"
 CHALLENGE_PAGE = "pages/3_Final_Challenge.py"
 HOME_PAGE = "app.py"
+logger = logging.getLogger(__name__)
 
-# Exact question bank from the updated Final Challenge.
-# Keep this bank synchronized if the challenge questions change.
-# ID, question, options, correct answer, explanation
+
+
+
 REVIEW_ITEMS = [
     (
         'g1',
@@ -114,8 +116,8 @@ def format_date(value):
 
 
 def review_matches(result):
-    # The earlier challenge version has no question-bank version field.
-    # Reject records whose answers or scores do not match this bank.
+
+
     answers = result.get("answers")
     if not isinstance(answers, dict):
         return False
@@ -134,7 +136,7 @@ def review_matches(result):
 
 
 def get_reading_history(user_id):
-    owner = user_id or "guest"  # Same key as reading.py
+    owner = user_id or "guest"
     records = st.session_state.get("reading_check_results", {})
     if not isinstance(records, dict):
         return []
@@ -166,6 +168,149 @@ def navigate(path):
         st.warning("Page unavailable. Check the filename or use the app navigation.")
 
 
+def get_notes_client(user_id):
+    client = st.session_state.get("supabase_client")
+    if client is None or not user_id:
+        raise RuntimeError("No signed-in session")
+    session = client.auth.get_session()
+    if not session or not session.user or str(session.user.id) != user_id:
+        raise RuntimeError("Invalid signed-in session")
+    return client
+
+
+def load_my_grammar_notes(user_id):
+    if not user_id:
+        rules = st.session_state.get("local_rule_summary", "") or ""
+        examples = st.session_state.get("local_custom_examples", "") or ""
+        return {"rule_summary": rules, "custom_examples": examples} if rules or examples else None
+    client = get_notes_client(user_id)
+    rows = (
+        client.table("grammar_notes")
+        .select("rule_summary,custom_examples")
+        .eq("user_id", user_id)
+        .eq("lesson_id", LESSON_ID)
+        .limit(1)
+        .execute()
+        .data
+    )
+    return rows[0] if rows else None
+
+
+def update_my_grammar_notes(user_id, rules, examples):
+    if not rules.strip() and not examples.strip():
+        raise ValueError("At least one note is required")
+    if user_id != get_user_id():
+        raise RuntimeError("Account changed")
+    if user_id:
+        client = get_notes_client(user_id)
+        client.table("grammar_notes").upsert(
+            {
+                "user_id": user_id,
+                "lesson_id": LESSON_ID,
+                "rule_summary": rules,
+                "custom_examples": examples,
+            },
+            on_conflict="user_id,lesson_id",
+        ).execute()
+        saved = load_my_grammar_notes(user_id)
+        if not saved or saved.get("rule_summary") != rules or saved.get("custom_examples") != examples:
+            raise RuntimeError("Could not confirm saved notes")
+    else:
+        st.session_state["local_rule_summary"] = rules
+        st.session_state["local_custom_examples"] = examples
+    for key in ("grammar_rule_input", "grammar_example_input", "grammar_notes_cache"):
+        st.session_state.pop(key, None)
+
+
+def grammar_notes_text(rules, examples):
+    return (
+        "Birthday English Trip - Lesson 5\n"
+        "My Grammar Notes\n\n"
+        "My Grammar Rules\n"
+        f"{rules}\n\n"
+        "My Example Sentences\n"
+        f"{examples}\n"
+    )
+
+
+def render_my_grammar_notes(user_id):
+    st.divider()
+    st.header("📝 My Grammar Notes")
+    st.caption("Lesson 5 · Learning Focus 1")
+    st.caption("Your saved notes from Supabase." if user_id else "Guest mode: notes are available only in this session.")
+    owner = user_id or "guest"
+    edit_key = f"my_results_notes_edit_{owner}"
+    notice_key = f"my_results_notes_notice_{owner}"
+    if st.session_state.pop(notice_key, False):
+        st.success("Your grammar notes were updated!")
+    try:
+        note = load_my_grammar_notes(user_id)
+    except Exception as exc:
+        logger.warning("Grammar notes lookup failed (%s)", type(exc).__name__)
+        st.warning("Your notes could not be loaded. Check your sign-in or database connection and try again.")
+        if st.button("↻ Reload Notes", key=f"my_results_notes_reload_{owner}"):
+            st.rerun()
+        return
+
+    if note is None:
+        st.info("No saved grammar notes yet. Open Grammar → My Rules & Examples to write your notes.")
+        if st.button("🧩 Go to Grammar", key=f"my_results_notes_grammar_{owner}"):
+            navigate("pages/1_Grammar.py")
+        return
+
+    rules = note.get("rule_summary") or ""
+    examples = note.get("custom_examples") or ""
+    with st.container(border=True):
+        st.subheader("📚 My Grammar Rules")
+        st.text(rules) if rules else st.caption("No rules written yet.")
+    with st.container(border=True):
+        st.subheader("✍️ My Example Sentences")
+        st.text(examples) if examples else st.caption("No examples written yet.")
+
+    left, right = st.columns(2)
+    with left:
+        if st.button("✏️ Edit My Notes", key=f"my_results_notes_open_{owner}", use_container_width=True):
+            st.session_state[edit_key] = uuid4().hex
+            st.rerun()
+    with right:
+        st.download_button(
+            "⬇️ Download Notes",
+            data=grammar_notes_text(rules, examples).encode("utf-8"),
+            file_name="Lesson_5_My_Grammar_Notes.txt",
+            mime="text/plain",
+            key=f"my_results_notes_download_{owner}",
+            use_container_width=True,
+            on_click="ignore",
+        )
+
+    revision = st.session_state.get(edit_key)
+    if revision:
+        with st.form(f"my_results_notes_form_{owner}_{revision}"):
+            new_rules = st.text_area("My Grammar Rules", value=rules, height=150, key=f"my_results_notes_rules_{owner}_{revision}")
+            new_examples = st.text_area("My Example Sentences", value=examples, height=180, key=f"my_results_notes_examples_{owner}_{revision}")
+            save_col, cancel_col = st.columns(2)
+            with save_col:
+                save = st.form_submit_button("💾 Save Changes", type="primary", use_container_width=True)
+            with cancel_col:
+                cancel = st.form_submit_button("Cancel", use_container_width=True)
+            if cancel:
+                st.session_state.pop(edit_key, None)
+                st.rerun()
+            if save:
+                if not new_rules.strip() and not new_examples.strip():
+                    st.warning("Please write at least one grammar rule or example before saving.")
+                else:
+                    try:
+                        update_my_grammar_notes(user_id, new_rules, new_examples)
+                    except Exception as exc:
+                        logger.warning("Grammar notes update failed (%s)", type(exc).__name__)
+                        st.error("Could not confirm your saved changes. Your draft is still here. Please try again.")
+                    else:
+                        st.session_state.pop(edit_key, None)
+                        st.session_state[notice_key] = True
+                        st.rerun()
+
+
 def render_my_results():
     user_id = get_user_id()
     user_history = get_history(user_id)
@@ -181,7 +326,7 @@ def render_my_results():
     if not user_history:
         st.info("No completed Final Challenge yet. Complete the challenge to see your results.")
     else:
-        # Newest submitted record first (append order from Final Challenge).
+
         recent = list(reversed(user_history))
         labels = [
             f"Attempt {r.get('attempt', '—')} · {format_date(r.get('submitted_at'))} · "
@@ -250,7 +395,9 @@ def render_my_results():
         } for r in reversed(reading_history)]
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
-    st.caption("Storage note: These results are stored in the current Streamlit session only. Permanent Supabase saving is not connected. Grammar practice records are managed separately on the Grammar page.")
+    render_my_grammar_notes(user_id)
+
+    st.caption("Storage note: Final Challenge and Reading Check history shown here is session-based. Signed-in grammar notes are loaded directly from Supabase. Grammar quiz records are managed on the Grammar page.")
     col1, col2 = st.columns(2)
     with col1:
         if st.button("🔄 Try Again" if user_history else "▶ Start Challenge",
