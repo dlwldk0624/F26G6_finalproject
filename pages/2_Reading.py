@@ -1,10 +1,11 @@
+import json
 import logging
 from datetime import datetime, timezone
 from io import BytesIO
 from uuid import uuid4
 
-import pydeck as pdk
 import streamlit as st
+import streamlit.components.v1 as components
 from gtts import gTTS
 
 st.set_page_config(
@@ -828,41 +829,159 @@ def render_destinations(state):
     st.subheader("7️⃣ Destinations")
     st.write(
         "Explore the five countries mentioned in the passage. "
-        "The map can be panned and zoomed. Select a destination below to view its flag and description."
+        "Click a red dot on the map to see the country name. "
+        "Then select a destination below to view its flag and description."
     )
 
-    map_data = [
+    marker_data = [
         {
             "country": item["country"],
+            "flag": item["flag"],
             "lat": item["lat"],
             "lon": item["lon"],
         }
         for item in COUNTRIES
     ]
 
-    layer = pdk.Layer(
-        "ScatterplotLayer",
-        data=map_data,
-        get_position="[lon, lat]",
-        get_radius=350000,
-        pickable=True,
-        auto_highlight=True,
+    markers_json = json.dumps(marker_data, ensure_ascii=False)
+
+    # Bright, readable world map with clickable red markers.
+    # This uses Streamlit's built-in HTML component, so no extra Python package is required.
+    map_html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+        />
+        <link
+            rel="stylesheet"
+            href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        />
+        <style>
+            html, body {{
+                margin: 0;
+                padding: 0;
+                background: #ffffff;
+            }}
+
+            #destination-map {{
+                width: 100%;
+                height: 520px;
+                border: 1px solid #d9e0e7;
+                border-radius: 14px;
+                overflow: hidden;
+                background: #dceef8;
+            }}
+
+            .leaflet-container {{
+                font-family:
+                    -apple-system,
+                    BlinkMacSystemFont,
+                    "Segoe UI",
+                    Arial,
+                    sans-serif;
+                background: #dceef8;
+            }}
+
+            .leaflet-control-zoom a {{
+                color: #253238 !important;
+            }}
+
+            .country-popup .leaflet-popup-content-wrapper {{
+                border-radius: 14px;
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+            }}
+
+            .country-popup .leaflet-popup-content {{
+                margin: 10px 14px;
+                font-size: 16px;
+                line-height: 1.4;
+                white-space: nowrap;
+            }}
+
+            .country-name {{
+                color: #20242a;
+                font-weight: 700;
+            }}
+        </style>
+    </head>
+    <body>
+        <div id="destination-map"></div>
+
+        <script
+            src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+        </script>
+
+        <script>
+            const map = L.map("destination-map", {{
+                zoomControl: true,
+                worldCopyJump: true,
+                minZoom: 1,
+                maxZoom: 6,
+                zoomSnap: 0.25
+            }}).setView([18, 20], 1.5);
+
+            L.tileLayer(
+                "https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png",
+                {{
+                    maxZoom: 19,
+                    attribution: "&copy; OpenStreetMap contributors"
+                }}
+            ).addTo(map);
+
+            const countries = {markers_json};
+
+            countries.forEach((country) => {{
+                const marker = L.circleMarker(
+                    [country.lat, country.lon],
+                    {{
+                        radius: 9,
+                        color: "#ffffff",
+                        weight: 2,
+                        opacity: 1,
+                        fillColor: "#d9485f",
+                        fillOpacity: 0.95
+                    }}
+                ).addTo(map);
+
+                marker.bindPopup(
+                    `<span class="country-name">${{country.flag}} ${{country.country}}</span>`,
+                    {{
+                        className: "country-popup",
+                        closeButton: false,
+                        offset: [0, -4]
+                    }}
+                );
+
+                marker.on("click", function () {{
+                    this.openPopup();
+                }});
+
+                marker.on("mouseover", function () {{
+                    this.setRadius(11);
+                }});
+
+                marker.on("mouseout", function () {{
+                    this.setRadius(9);
+                }});
+            }});
+        </script>
+    </body>
+    </html>
+    """
+
+    components.html(
+        map_html,
+        height=540,
+        scrolling=False,
     )
 
-    view = pdk.ViewState(
-        latitude=15,
-        longitude=20,
-        zoom=0.45,
-        pitch=0,
-    )
-
-    st.pydeck_chart(
-        pdk.Deck(
-            layers=[layer],
-            initial_view_state=view,
-            tooltip={"text": "{country}"},
-        ),
-        use_container_width=True,
+    st.caption(
+        "🔴 Click a red dot to see the country name. "
+        "Use the destination buttons below to open the birthday-tradition card."
     )
 
     cols = st.columns(5)
