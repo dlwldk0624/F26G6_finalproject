@@ -397,19 +397,110 @@ def notify_and_rerun(ok, message):
     st.rerun()
 
 
-def render_instructions():
-    st.title("🎂 Lesson 5. Happy Birthday Around the World")
-    st.caption("✈️ Birthday English Trip · Interactive Digital Textbook")
-    st.markdown(
-        """
-        Welcome to **Birthday English Trip!**
+AIR_STYLE = """
+<style>
+[data-testid="stSidebar"] {background: #eaf4fc; border-right: 1px solid #dce8f4;}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"] {color: #102b59;}
+.air-side-brand {display:flex;align-items:center;gap:10px;padding:4px 0 12px;color:#102b59;font-size:1.12rem;font-weight:850;line-height:1.12;letter-spacing:-.035em;border-bottom:2px solid #a8d1f3;}
+.air-side-brand svg {width:44px;height:44px;flex:none;}
+[data-testid="stSidebar"] .st-key-air_nav_active [data-testid="stPageLink"] a {background:#102b59!important;color:white!important;border-radius:10px;}
+[data-testid="stSidebar"] .st-key-air_nav_active [data-testid="stPageLink"] a * {color:white!important;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a {border-radius:10px;padding:.75rem .65rem;font-weight:650;color:#102b59;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover {background:#d6e9fa;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a:focus-visible,.air-top a:focus-visible {outline:3px solid #397ab6;outline-offset:2px;}
+[data-testid="stSidebar"] .st-key-air_account_title {margin-top:.5rem;}
+[data-testid="stMainBlockContainer"]:has(.air-hero) {max-width:1360px;padding-top:2.7rem;}
+.air-top {display:flex;align-items:center;justify-content:space-between;gap:1.4rem;border-bottom:2px solid #102b59;padding:0 0 1rem;color:#102b59;}
+.air-wordmark {display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:1.15rem;font-weight:850;letter-spacing:-.04em;}
+.air-wordmark svg {width:35px;height:35px;flex:none;}
+.air-wordmark em {font-style:italic;color:#397ab6;}
+.air-top nav {display:flex;align-items:center;justify-content:space-between;flex:1;gap:1rem;border-left:1px solid #102b59;padding-left:1.4rem;flex-wrap:wrap;}
+.air-top nav a {color:#102b59!important;text-decoration:none;font-size:.94rem;font-weight:650;white-space:nowrap;}
+.air-top nav a:hover {text-decoration:underline;color:#397ab6!important;}
+.air-hero {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:center;gap:1rem;position:relative;padding:2.3rem 1rem 1.1rem;scroll-margin-top:5rem;}
+.air-lesson {display:inline-block;background:#cce6fa;border-radius:999px;padding:.33rem .95rem;font-size:1.13rem;font-weight:800;color:#102b59;}
+.air-hero h1 {font-size:clamp(2.3rem,4.3vw,4.75rem)!important;line-height:1.04!important;font-weight:850!important;font-style:italic;color:#102047!important;letter-spacing:-.055em;margin:.75rem 0 0!important;padding:0!important;}
+.air-hero h1 span {display:block;}
+.air-plane {width:100%;height:auto;min-width:0;overflow:visible;}
+.air-welcome {display:flex;align-items:center;justify-content:center;gap:1rem;color:#102047;font-size:clamp(1.1rem,2.2vw,1.7rem);font-style:italic;font-weight:800;text-align:center;margin:.1rem 0 .65rem;}
+.air-welcome:before,.air-welcome:after {content:"";height:1px;background:#102b59;flex:1;max-width:110px;}
+.st-key-air_card_grammar button,.st-key-air_card_reading button,.st-key-air_card_challenge button {position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:116px;padding:1.1rem 2rem 1.1rem 1rem;background:#eaf4fc;border:1px solid #dceaf7;border-radius:16px;color:#102b59;text-align:left;gap:.35rem;white-space:normal;}
+.st-key-air_card_grammar button p,.st-key-air_card_reading button p,.st-key-air_card_challenge button p {font-size:clamp(1rem,1.6vw,1.25rem);font-weight:800;line-height:1.2;text-align:left;}
+.st-key-air_card_grammar button:after,.st-key-air_card_reading button:after,.st-key-air_card_challenge button:after {font-size:.82rem;line-height:1.3;font-weight:500;color:#102b59;white-space:normal;}
+.st-key-air_card_grammar button:after {content:"Discover the Patterns";}
+.st-key-air_card_reading button:after {content:"Explore the Text";}
+.st-key-air_card_challenge button:after {content:"Check What You Learned";}
+.st-key-air_card_grammar button:before,.st-key-air_card_reading button:before,.st-key-air_card_challenge button:before {content:"›";position:absolute;right:.8rem;top:50%;transform:translateY(-50%);font-size:1.7rem;font-weight:500;}
+.st-key-air_card_grammar button:hover,.st-key-air_card_reading button:hover,.st-key-air_card_challenge button:hover {background:#dceefa;border-color:#80b7ec;color:#102b59;}
+.st-key-air_start button {min-height:58px;border-radius:999px;background:#102b59!important;color:white!important;border-color:#102b59!important;}
+.st-key-air_start button p {font-size:1.15rem;font-weight:800;}
+.st-key-air_start button:hover {background:#224675!important;}
+.air-clouds {width:100%;height:auto;display:block;margin-top:.4rem;}
+.air-intro {color:#354763;font-size:1rem;line-height:1.65;padding:.25rem .2rem;}
+#learning-goals,#itinerary,#activities,#reflection {scroll-margin-top:5rem;}
+@media(max-width:950px) {.air-top {align-items:flex-start;flex-direction:column;gap:.65rem;}.air-top nav {border-left:0;padding-left:0;justify-content:flex-start;gap:.7rem 1rem;}.air-hero {padding:1.65rem 0 .75rem;}}
+@media(max-width:640px) {.air-hero {grid-template-columns:1fr;gap:0;}.air-hero h1 {font-size:clamp(2.15rem,8vw,3.1rem)!important;}.air-plane {max-width:260px;justify-self:center;}.air-top nav a {font-size:.84rem;}.air-welcome {gap:.5rem;}.air-welcome:before,.air-welcome:after {max-width:32px;}.st-key-air_card_grammar button,.st-key-air_card_reading button,.st-key-air_card_challenge button {min-height:86px;}.air-clouds {min-height:24px;}}
+</style>
+"""
 
-        Explore how people celebrate birthdays in different countries while
-        learning English. This interactive textbook helps you discover grammar
-        patterns, understand a reading passage, and check what you have learned.
-        Work at your own pace and follow the learning journey below.
-        """
-    )
+AIR_ICON = """<svg viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path fill="#102b59" d="M57 6c-2.3-2.3-5.6-1.5-8.2 1L36 20 11 13l-5 5 20 12-10 10-9-2-4 4 13 7 7 13 4-4-2-9 10-10 12 20 5-5-7-25 13-13c2.6-2.6 3.3-5.7 1-8z"/></svg>"""
+
+AIR_PLANE = """<svg class="air-plane" viewBox="0 0 490 300" role="img" aria-label="Airplane flying through blue clouds" xmlns="http://www.w3.org/2000/svg">
+<path fill="#cce6fa" d="M292 62c0-15 13-26 29-25 5-19 23-32 44-30 20 2 35 18 36 37 19-9 46 5 47 25H292z"/>
+<path fill="#e6f3fd" d="M20 234c2-12 13-20 25-19 6-17 27-20 40-5 14-1 25 8 26 24H20z"/>
+<path fill="none" stroke="#95c8f1" stroke-width="12" stroke-linecap="round" d="M65 259C205 249 402 224 448 168c18-22-13-44-45-56"/>
+<g transform="translate(220 133) rotate(18) translate(-220 -133)" stroke="#102b59" stroke-width="2.8" stroke-linejoin="round">
+<path fill="#102b59" d="M331 118l56-64 14 1-12 77z"/>
+<path fill="#bdddf7" d="M326 140l82 12 21 18-91-4z"/>
+<path fill="#fff" d="M37 121c-20 7-17 23 4 30 18 7 44 12 72 14l221 7c32 1 64-12 71-26-10-11-39-17-65-18L80 108c-16-1-28 7-43 13z"/>
+<path fill="#dceffa" stroke="none" d="M37 145c18 10 51 15 76 17l223 7c21 0 41-6 53-12l-270-5z"/>
+<path fill="#78b7ed" stroke-width="2" d="M180 157l86 75 31 4-50-77z"/>
+<path fill="#fff" d="M184 148l91 71 29 2-50-72z"/>
+<path fill="#438fce" d="M188 173c-10-6-30-6-34 1l-2 11c0 7 25 10 37 4z"/>
+<path fill="#102b59" stroke="none" d="M52 119l17-6 9 5-11 8-13-1zM81 118l11 0 5 9-11 0z"/>
+<g fill="#102b59" stroke="none"><rect x="112" y="135" width="8" height="10" rx="3"/><rect x="128" y="135" width="8" height="10" rx="3"/><rect x="144" y="135" width="8" height="10" rx="3"/><rect x="160" y="135" width="8" height="10" rx="3"/><rect x="176" y="135" width="8" height="10" rx="3"/><rect x="192" y="135" width="8" height="10" rx="3"/><rect x="208" y="135" width="8" height="10" rx="3"/><rect x="224" y="135" width="8" height="10" rx="3"/><rect x="240" y="135" width="8" height="10" rx="3"/><rect x="256" y="135" width="8" height="10" rx="3"/><rect x="272" y="135" width="8" height="10" rx="3"/><rect x="288" y="135" width="8" height="10" rx="3"/><rect x="304" y="135" width="8" height="10" rx="3"/><rect x="320" y="135" width="8" height="10" rx="3"/></g>
+<path fill="none" stroke="#a5c8e8" stroke-width="1.5" d="M102 128v23m-3-23h8v23h-8zM348 138h8v20h-8z"/>
+</g></svg>"""
+
+AIR_CLOUDS = """<svg class="air-clouds" viewBox="0 0 1100 72" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path fill="#cce6fa" d="M0 42Q49-14 101 42Q133 10 171 52Q205 28 238 60Q272 34 315 65Q357 47 397 72H700Q748 20 800 58Q842 4 894 48Q946-6 1001 31Q1051-17 1100 25V72H0Z"/><path fill="#eaf4fc" d="M0 61Q58 25 114 72H875Q925 38 967 72Q1039 27 1100 48V72H0Z"/></svg>"""
+
+
+def render_air_style():
+    st.html(AIR_STYLE)
+
+
+def render_air_sidebar():
+    st.html(f'<div class="air-side-brand">{AIR_ICON}<span>BIRTHDAY<br>ENGLISH TRIP</span></div>')
+    for i, page in enumerate((instructions_page, grammar_page, reading_page, challenge_page, results_page)):
+        selected = current_page.url_path == page.url_path
+        with st.container(key="air_nav_active" if selected else f"air_nav_{i}"):
+            st.page_link(page, use_container_width=True)
+    st.divider()
+
+
+def render_air_home():
+    st.html(f"""<div class="air-top"><div class="air-wordmark">{AIR_ICON}<span>BIRTHDAY <em>AIR</em></span></div>
+    <nav aria-label="Lesson sections"><a href="#our-trip">Our Trip</a><a href="#learning-goals">Learning Goals</a><a href="#itinerary">Itinerary</a><a href="#activities">Activities</a><a href="#reflection">Reflection</a></nav></div>
+    <section class="air-hero" id="our-trip"><div><span class="air-lesson">Lesson 5.</span><h1>Happy Birthday <span>Around the World</span></h1></div>{AIR_PLANE}</section>
+    <div class="air-welcome">Welcome to Birthday English Trip!</div>""")
+
+    cards = st.columns(3)
+    for column, key, label, page in zip(cards, ("grammar", "reading", "challenge"), ("🧩 Grammar", "📖 Reading", "🏆 Final Challenge"), (grammar_page, reading_page, challenge_page)):
+        with column:
+            with st.container(key=f"air_card_{key}"):
+                if st.button(label, key=f"air_open_{key}", use_container_width=True):
+                    st.switch_page(page)
+    _, middle, _ = st.columns([1, 2, 1])
+    with middle:
+        with st.container(key="air_start"):
+            if st.button("✈️ Get Started  →", key="air_get_started", type="primary", use_container_width=True):
+                st.switch_page(grammar_page)
+    st.html(AIR_CLOUDS)
+
+
+def render_instructions():
+    render_air_home()
+    st.html('<p class="air-intro">Explore how people celebrate birthdays in different countries while learning English. This interactive textbook helps you discover grammar patterns, understand a reading passage, and check what you have learned. Work at your own pace and follow the learning journey below.</p>')
 
     st.divider()
     st.subheader("🎬 App Tour: How to Use This App")
@@ -430,7 +521,7 @@ def render_instructions():
             )
 
     st.divider()
-    st.subheader("📚 Lesson Overview")
+    st.subheader("📚 Lesson Overview", anchor="learning-goals")
     col1, col2 = st.columns(2)
 
     with col1:
@@ -452,9 +543,10 @@ def render_instructions():
         )
 
     st.divider()
-    st.subheader("🗺️ Your Learning Journey")
+    st.subheader("🗺️ Your Learning Journey", anchor="itinerary")
     st.caption("Instructions → Grammar → Reading → Final Challenge → My Results")
 
+    st.subheader("Learning Activities", anchor="activities")
     with st.container(border=True):
         st.markdown("**1. 🧩 Grammar — Discover the patterns**")
         st.markdown(
@@ -482,12 +574,13 @@ def render_instructions():
             "Submit all ten answers to see your score and review the explanations."
         )
 
+    st.subheader("Reflection", anchor="reflection")
     with st.container(border=True):
         st.markdown("**4. 📊 My Results — Review your progress**")
         st.markdown(
             "Review your Final Challenge scores, answers, explanations, "
             "and attempt history. You can also view your available Reading "
-            "Check scores and try the challenge again."
+            "Check scores and saved Grammar Notes, and try the challenge again."
         )
 
     st.divider()
@@ -497,7 +590,7 @@ def render_instructions():
         - **Navigate:** Use the menu on the left to move between pages.
         - **Student account:** Sign in with your Student ID before starting your activities if student accounts are enabled. Use your recovery email to find your ID or reset your password.
         - **Guest mode:** You can study without signing in. Guest records and unsaved work may disappear when you sign in, sign out, or close the session.
-        - **Save your work:** Grammar and Reading practice can be saved when the database is connected and you are signed in. Final Challenge records are currently session-based.
+        - **Save your work:** Grammar Notes, Reading Check scores, and Final Challenge results can be saved when the database is connected and you are signed in. The Grammar Mini Quiz is for practice only.
         - **Focus mode:** Use Full Screen in Grammar or Reading for fewer distractions, and exit it to return to the menu.
         """
     )
@@ -542,8 +635,11 @@ results_page = st.Page(
     icon="📊",
 )
 
+render_air_style()
+
 current_page = st.navigation(
-    [instructions_page, grammar_page, reading_page, challenge_page, results_page]
+    [instructions_page, grammar_page, reading_page, challenge_page, results_page],
+    position="hidden",
 )
 
 
@@ -555,6 +651,7 @@ if st.session_state.get("user") and st.session_state.get("supabase_client") is N
     st.session_state["account_notice"] = (False, "Please sign in again.")
 
 with st.sidebar:
+    render_air_sidebar()
     st.header("👤 Student Account")
     notice = st.session_state.pop("account_notice", None)
     if notice:
