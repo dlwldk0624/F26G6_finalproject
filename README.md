@@ -107,16 +107,14 @@ Students explore country-by-country reading cards (e.g., Korea, China, Mexico, A
 
 ## 5. Website Structure
 
-[Introduce the main pages of your Streamlit website
-and explain how they relate to your lesson plan.
-Add or remove pages as needed.]
 
 | Page | Main Content and Function |
 |---|---|
-| Home | [Lesson introduction and navigation] |
-| [Page title] | [Content and purpose] |
-| [Page title] | [Content and purpose] |
-| [Page title] | [Content and purpose] |
+| Home | Lesson overview, learning objectives, user login, and navigation. |
+| Grammar | 4-stage inductive grammar flow (When, Why/Because, dates), personal notes, and quiz. |
+| Reading | Global birthday tradition passages, vocabulary aids, and comprehension checks. |
+| Final Challenge | Culminating challenge activity combining the lesson's target grammar and reading comprehension. |
+| My Results | Displays the learner's saved grammar notes, quiz scores, and overall progress across the lesson. |
 
 ## 6. Video Tour
 
@@ -167,14 +165,14 @@ and developing digital learning resources.]
 
 ### Generative AI
 
-- AI tools used: [Names of AI tools]
+- AI tools used: Chat GPT, Gemini
 - Conversation share link(s): [Insert link(s)]
 - Conversation log PDF(s): [Filename(s) or link(s)]
 
 ## 10. Final Project Checklist
 
-- [ ] Selected a textbook lesson
-- [ ] Identified two complementary learning focuses
+- [✅] Selected a textbook lesson
+- [✅] Identified two complementary learning focuses
 - [ ] Defined clear learning objectives
 - [ ] Developed a lesson plan
 - [ ] Built a multipage Streamlit app
