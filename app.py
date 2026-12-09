@@ -4,10 +4,11 @@ import logging
 import hashlib
 import re
 import time
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.parse import urlsplit
 
 import streamlit as st
 from supabase import create_client
-from supabase.lib.client_options import ClientOptions
 
 st.set_page_config(
     page_title="Lesson 5: Happy Birthday Around the World",
@@ -75,16 +76,50 @@ def accounts_available():
         return False
 
 
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def log_auth_error(stage, exc):
+    code = getattr(exc, "code", None)
+    if not isinstance(code, (str, int)) or not re.fullmatch(r"[A-Za-z0-9_]{1,64}", str(code)):
+        code = "unknown"
+    status = getattr(exc, "status", None)
+    if not isinstance(status, int):
+        status = getattr(exc, "status_code", None)
+    if not isinstance(status, int):
+        status = "unknown"
+    logger.warning("Auth stage=%s type=%s code=%s status=%s", stage, type(exc).__name__, code, status)
+
+
 def login_email(username):
     url, key = lookup_config()
-    lookup = create_client(
-        url, key,
-        options=ClientOptions(auto_refresh_token=False, persist_session=False),
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password or parts.query or parts.fragment or parts.path not in ("", "/"):
+        raise ValueError("Use the HTTPS project base URL")
+
+    headers = {
+        "apikey": key,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    if not key.startswith("sb_secret_"):
+        headers["Authorization"] = "Bearer " + key
+
+    request = Request(
+        url.rstrip("/") + "/rest/v1/rpc/lookup_student_login_email",
+        data=json.dumps({"requested_username": username}).encode("utf-8"),
+        headers=headers,
+        method="POST",
     )
-    result = lookup.rpc(
-        "lookup_student_login_email", {"requested_username": username}
-    ).execute().data
-    return result if isinstance(result, str) and result else None
+    with build_opener(NoRedirect()).open(request, timeout=15) as response:
+        result = json.load(response)
+    if result is None:
+        return None
+    if not isinstance(result, str) or not valid_email(result):
+        raise RuntimeError("Unexpected login lookup response")
+    return result
 
 
 def own_username(client, uid):
@@ -149,23 +184,31 @@ def sign_in(username, password):
     if not cooldown("auth_login_time", 2):
         return False, "Please wait a moment and try again."
     client = None
+    stage = "username_lookup"
     try:
         email = login_email(username)
+        stage = "password_authentication"
         client = new_student_client()
         if not email:
             email = "unknown-" + hashlib.sha256(username.encode()).hexdigest()[:24] + "@example.invalid"
         response = client.auth.sign_in_with_password({"email": email, "password": password})
-        if response.user and response.session:
-            actual = own_username(client, response.user.id)
-            if actual != username:
-                raise RuntimeError("Username mismatch")
-            activate_account(client, response, actual)
-            return True, "Successfully signed in!"
-        raise RuntimeError("No session")
+        if not response.user or not response.session:
+            raise RuntimeError("No session")
+        stage = "username_confirmation"
+        actual = own_username(client, response.user.id)
+        if actual != username:
+            raise RuntimeError("Username mismatch")
+        stage = "activate_session"
+        activate_account(client, response, actual)
+        return True, "Successfully signed in!"
     except Exception as exc:
         discard_client(client)
-        logger.warning("Sign in failed (%s)", type(exc).__name__)
-        return False, "Sign in failed. Check your ID, password, and email verification."
+        log_auth_error(stage, exc)
+        if stage == "username_lookup":
+            return False, "Student account lookup is temporarily unavailable. Please contact your teacher. (AUTH-LOOKUP)"
+        if stage in ("username_confirmation", "activate_session"):
+            return False, "Could not complete sign-in. Please contact your teacher. (AUTH-SESSION)"
+        return False, "Sign in failed. Check your ID, new password, and email verification. (AUTH-CREDENTIALS)"
 
 
 def sign_up(username, email, password, confirmation):
@@ -295,18 +338,45 @@ def reset_password(password, confirmation):
     try:
         record = verified_recovery()
         client = record["client"]
+        email = record["email"]
+        uid = record["uid"]
+        username = record.get("username")
         response = client.auth.update_user({"password": password})
-        if not response.user or str(response.user.id) != record["uid"]:
+        if not response.user or str(response.user.id) != uid:
             raise RuntimeError("Password update not confirmed")
-        try:
-            client.auth.sign_out({"scope": "global"})
-        except Exception as exc:
-            logger.warning("Global session revocation failed (%s)", type(exc).__name__)
-        cancel_recovery()
-        return True, "Password updated. Sign in with your Student ID and new password."
     except Exception as exc:
-        logger.warning("Password reset failed (%s)", type(exc).__name__)
-        return False, "Password could not be changed. Check the password rules or verify your email again."
+        log_auth_error("password_update", exc)
+        return False, "Password could not be changed. Check the password rules or verify your email again. (AUTH-RESET)"
+
+    try:
+        client.auth.sign_out({"scope": "global"})
+    except Exception as exc:
+        log_auth_error("revoke_previous_sessions", exc)
+    cancel_recovery()
+    st.session_state.pop("supabase_client", None)
+
+    verification_client = None
+    stage = "verify_new_password"
+    try:
+        verification_client = new_student_client()
+        verification = verification_client.auth.sign_in_with_password({"email": email, "password": password})
+        if not verification.user or not verification.session or str(verification.user.id) != uid:
+            raise RuntimeError("New password session could not be confirmed")
+        stage = "verify_username_lookup_after_reset"
+        if not username or own_username(verification_client, uid) != username:
+            raise RuntimeError("Student ID could not be confirmed")
+        mapped_email = login_email(username)
+        if not mapped_email or mapped_email.lower() != email.lower():
+            raise RuntimeError("Student ID mapping could not be confirmed")
+    except Exception as exc:
+        log_auth_error(stage, exc)
+        if stage == "verify_new_password":
+            return False, "The password update was accepted, but a fresh sign-in could not be verified. Try signing in with your new password. If it fails, contact your teacher. (AUTH-RESET-VERIFY)"
+        return False, "Your new password was verified, but Student ID lookup failed. Please contact your teacher. (AUTH-LOOKUP)"
+    finally:
+        discard_client(verification_client)
+
+    return True, "Password updated and verified. Sign in with your Student ID and new password."
 
 
 def sign_out():
@@ -567,7 +637,7 @@ with st.sidebar:
                         confirm = st.text_input("Confirm New Password", type="password")
                         if st.form_submit_button("Reset Password", disabled=not configured):
                             ok, msg = reset_password(new, confirm)
-                            if ok:
+                            if ok or not st.session_state.get("auth_recovery"):
                                 notify_and_rerun(ok, msg)
                             else:
                                 st.error(msg)
