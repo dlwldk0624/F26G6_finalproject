@@ -93,14 +93,86 @@ def get_user_id():
     return str(uid) if uid else None
 
 
+
+def get_score_client(user_id):
+    client = st.session_state.get("supabase_client")
+    if client is None or not user_id:
+        raise RuntimeError("No signed-in session")
+    session = client.auth.get_session()
+    if not session or not session.user or str(session.user.id) != str(user_id):
+        raise RuntimeError("Invalid signed-in session")
+    return client
+
+
+def save_challenge_result(result):
+    try:
+        user_id = get_user_id()
+        if not user_id or result.get("user_id") != user_id:
+            raise RuntimeError("Wrong account")
+        client = get_score_client(user_id)
+        fields = "attempt_id,user_id,lesson_id,grammar_score,reading_score,total_score,total_questions,answers,submitted_at,attempt".split(",")
+        payload = {key: result[key] for key in fields}
+        client.table("challenge_results").upsert(
+            payload, on_conflict="attempt_id", ignore_duplicates=True
+        ).execute()
+        rows = (client.table("challenge_results")
+                .select(",".join(fields))
+                .eq("user_id", user_id).eq("lesson_id", LESSON_ID)
+                .eq("attempt_id", result["attempt_id"]).limit(1).execute().data)
+        if not rows or any(rows[0].get(k) != payload[k] for k in fields if k != "submitted_at"):
+            raise RuntimeError("Saved score could not be confirmed")
+        return True
+    except Exception as exc:
+        logger.warning("Challenge save failed (%s)", type(exc).__name__)
+        return False
+
+def load_score_history(user_id, table, fields, date_field):
+    client = get_score_client(user_id)
+    records = []
+    offset = 0
+    while True:
+        query = (client.table(table).select(fields)
+                 .eq("user_id", user_id).eq("lesson_id", LESSON_ID))
+        if table == "reading_scores":
+            query = query.eq("activity_id", "reading-check")
+        rows = (query.order(date_field).order("attempt_id")
+                .range(offset, offset + 99).execute().data or [])
+        if not rows:
+            break
+        records.extend(rows)
+        offset += len(rows)
+    return records
+
+
+def merge_history(local, remote, date_field):
+    combined = {}
+    for row in local + remote:
+        key = row.get("attempt_id")
+        if key:
+            combined[str(key)] = row
+    def sort_key(row):
+        try:
+            dt = datetime.fromisoformat(str(row[date_field]).replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return (dt.timestamp(), str(row.get("attempt_id", "")))
+        except (ValueError, TypeError, KeyError, OverflowError):
+            return (0, str(row.get("attempt_id", "")))
+    return sorted(combined.values(), key=sort_key)
+
+
 def get_history(user_id):
-    records = st.session_state.get("challenge_results_history", [])
-    return [
-        r for r in records
-        if isinstance(r, dict)
-        and r.get("user_id") == user_id
-        and r.get("lesson_id") == LESSON_ID
-    ]
+    local = [r for r in st.session_state.get("challenge_results_history", [])
+             if isinstance(r, dict) and r.get("user_id") == user_id
+             and r.get("lesson_id") == LESSON_ID]
+    if not user_id:
+        return local, [], True
+    try:
+        remote = load_score_history(user_id, "challenge_results", "attempt_id,user_id,lesson_id,grammar_score,reading_score,total_score,total_questions,answers,submitted_at,attempt", "submitted_at")
+        return merge_history(local, remote, "submitted_at"), remote, True
+    except Exception as exc:
+        logger.warning("Challenge history load failed (%s)", type(exc).__name__)
+        return local, [], False
 
 
 def format_date(value):
@@ -138,11 +210,19 @@ def review_matches(result):
 def get_reading_history(user_id):
     owner = user_id or "guest"
     records = st.session_state.get("reading_check_results", {})
-    if not isinstance(records, dict):
-        return []
-    return [r for r in records.get(owner, [])
-            if isinstance(r, dict) and r.get("user_id") == user_id
-            and r.get("lesson_id") == LESSON_ID]
+    local = [r for r in records.get(owner, [])
+             if isinstance(r, dict) and r.get("user_id") == user_id
+             and r.get("lesson_id") == LESSON_ID] if isinstance(records, dict) else []
+    if not user_id:
+        return local, [], True
+    try:
+        remote = load_score_history(user_id, "reading_scores",
+            "attempt_id,user_id,lesson_id,activity_id,score,total,percentage,answers,completed_at",
+            "completed_at")
+        return merge_history(local, remote, "completed_at"), remote, True
+    except Exception as exc:
+        logger.warning("Reading history load failed (%s)", type(exc).__name__)
+        return local, [], False
 
 
 def start_new_attempt(user_id, history):
@@ -156,6 +236,7 @@ def start_new_attempt(user_id, history):
     s.final_challenge_index = 0
     s.final_challenge_submitted = False
     s.final_challenge_result = None
+    s.final_challenge_saved = False
     s.final_challenge_attempt = last_attempt + 1
     s.final_challenge_epoch = uuid4().hex
     s.final_challenge_owner = owner
@@ -319,8 +400,8 @@ def render_my_grammar_notes(user_id):
 
 def render_my_results():
     user_id = get_user_id()
-    user_history = get_history(user_id)
-    reading_history = get_reading_history(user_id)
+    user_history, saved_history, challenge_loaded = get_history(user_id)
+    reading_history, saved_reading, reading_loaded = get_reading_history(user_id)
     owner = user_id or "guest"
 
     st.caption("✈️ Birthday English Trip · Lesson 5")
@@ -328,6 +409,21 @@ def render_my_results():
     st.caption("Signed-in user" if user_id else "Guest mode · current session")
 
     st.header("🏆 Final Challenge")
+    if user_id:
+        if not challenge_loaded:
+            st.warning("Could not load saved Final Challenge scores. Showing available session results only.")
+        else:
+            saved_ids = {str(r.get("attempt_id")) for r in saved_history}
+            pending = [r for r in user_history if str(r.get("attempt_id")) not in saved_ids]
+            if pending:
+                st.warning(f"{len(pending)} result(s) have not been saved permanently. Retry before signing out.")
+                if st.button("↻ Save pending challenge results", key="my_results_retry_save"):
+                    for record in pending:
+                        ok = save_challenge_result(record)
+                        current = st.session_state.get("final_challenge_result") or {}
+                        if ok and current.get("attempt_id") == record.get("attempt_id"):
+                            st.session_state["final_challenge_saved"] = True
+                    st.rerun()
 
     if not user_history:
         st.info("No completed Final Challenge yet. Complete the challenge to see your results.")
@@ -390,6 +486,12 @@ def render_my_results():
 
     st.divider()
     st.header("📖 Reading Check History")
+    if not reading_loaded:
+        st.warning("Could not load saved Reading scores. Showing available session results only.")
+    elif user_id:
+        saved_reading_ids = {str(r.get("attempt_id")) for r in saved_reading}
+        if any(str(r.get("attempt_id")) not in saved_reading_ids for r in reading_history):
+            st.warning("Some Reading Check results are available in this session only; permanent saving has not been confirmed.")
     st.caption("Practice scores from Reading Time, separate from Final Challenge scores.")
     if not reading_history:
         st.info("No completed Reading Check yet.")
@@ -403,7 +505,10 @@ def render_my_results():
 
     render_my_grammar_notes(user_id)
 
-    st.caption("Storage note: Final Challenge and Reading Check history shown here is session-based. Signed-in grammar notes are loaded directly from Supabase. Grammar quiz records are managed on the Grammar page.")
+    if user_id:
+        st.caption("Storage note: Saved Final Challenge scores, Reading Check scores and grammar notes are loaded from Supabase. Grammar Mini Quiz is practice only. Unsaved session results may be lost when you sign out.")
+    else:
+        st.caption("Guest mode: learning records are stored in this session only.")
     col1, col2 = st.columns(2)
     with col1:
         if st.button("🔄 Try Again" if user_history else "▶ Start Challenge",
