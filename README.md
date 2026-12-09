@@ -161,7 +161,7 @@ Consider the following questions:
 
 - AI tools used: Chat GPT, Gemini
 - Conversation share link(s): https://share.gemini.google/dvYSu3cDhTSB
-- Conversation log PDF(s): DL final.pdf(https://github.com/user-attachments/files/36094879/DL.final.pdf)
+- Conversation log PDF(s): dl_final.pdf(https://github.com/user-attachments/files/36095616/dl_final.pdf)
 
 
 ## 10. Final Project Checklist
