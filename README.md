@@ -119,7 +119,7 @@ Students explore country-by-country reading cards (e.g., Korea, China, Mexico, A
 ## 6. Video Tour
 
 - **Video title:** App Tour Video
-- **Duration:** 5 minutes
+- **Duration:** 4 minutes
 - **Language:** English
 - **Video link:** https://youtu.be/Or1lfZWXsmU
 
