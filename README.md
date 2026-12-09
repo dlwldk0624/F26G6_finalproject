@@ -73,37 +73,37 @@ The ⁠Grammar⁠ page is structured around two inductive observation cards: **O
 - Learners: Receive immediate automated feedback for every quiz item and compare their written rules against the video explanations.
 - Teacher: Reviews saved student notes and quiz results in the database to check mastery of both Observation Cards.
 
-### 4.2. Learning Focus 2: [Language Learning Area]
+### 4.2. Learning Focus 2: Reading
 
-**Activity Title:** [Title]
+**Activity Title:** Reading Time
 
 **Learning Objective**
 
-[What will students learn through this activity?]
+Students will read passages about global birthday customs and answer comprehension questions.
 
 **Activity Description**
 
-[Briefly describe the activity and how it works.]
+Students explore country-by-country reading cards (e.g., Korea, China, Mexico, Australia) with vocabulary support and comprehension checks linking cultural facts to When and Why/Because.
 
 **Teacher Activities**
 
-- [What will the teacher do?]
-- [How will the teacher guide or support learners?]
+- Activate background knowledge by asking students to predict birthday foods or customs in different countries.
+- Support learners with unfamiliar vocabulary and prompt deeper comprehension using several questions.
 
 **Learner Activities**
 
-- [What will the learners do?]
-- [How will they practice or demonstrate their learning?]
+- Preview key vocabulary and read the illustrated passages about birthday customs in different countries on the ⁠Reading⁠ page.
+- Complete interactive comprehension questions and matching tasks to show understanding of each country's birthday tradition and why people celebrate it that way.
 
 **Digital Resources**
 
-- [Name or link of the app or digital resource]
-- [How does the resource support learning?]
+- https://birthday-english-trip.streamlit.app/Reading
+- Organizes global birthday passages into clear, readable sections with vocabulary supports and immediate self-check comprehension feedback so students can read and check understanding at their own pace.
 
 **Assessment and Feedback**
 
-- Learners: [How will learners check their own learning?]
-- Teacher: [How will the teacher monitor and assess learning?]
+- Learners: Check their reading comprehension immediately through interactive questions with instant feedback.
+- Teacher: Monitors student completion and accuracy across reading tasks to clarify misunderstood cultural details or vocabulary.
 
 ## 5. Website Structure
 
