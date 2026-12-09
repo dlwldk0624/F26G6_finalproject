@@ -36,7 +36,7 @@ By the end of the lesson, students will be able to:
 | Introduction | 5 min | Introduce the Birthday English Trip theme and ask about students' birthdays. | Share birthdays and log into the ⁠Home⁠ page. | Streamlit App (⁠Home⁠) |
 | Learning Activity 1 | 15 min | Guide the 4-stage inductive grammar flow and clarify rules on When, Why/Because, and dates. | Infer rules from examples, watch the video, write notes, and take the quiz. | Streamlit App (⁠Grammar⁠), Video, Supabase |
 | Learning Activity 2 | 20 min | Preview key vocabulary and facilitate global reading comprehension checks. | Read country birthday passages and complete matching/quiz tasks. | Streamlit App (⁠Reading⁠) |
-| Review and Assessment | 5 min | Review key grammar and cultural points; check student scores. | Review saved grammar notes and quiz feedback. | Streamlit App (⁠Review⁠), Supabase |
+| Review and Assessment | 5 min | Review key grammar and cultural points; check student scores. | Review saved grammar notes and quiz feedback. | Streamlit App (⁠My Results⁠), Supabase |
 | **Total** | **45 min** | | | |
 
 ## 4. Learning Activities
