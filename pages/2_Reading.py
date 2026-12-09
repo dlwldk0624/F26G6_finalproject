@@ -1,11 +1,11 @@
-import json
 import logging
 from datetime import datetime, timezone
 from io import BytesIO
 from uuid import uuid4
 
+import folium
 import streamlit as st
-import streamlit.components.v1 as components
+from streamlit_folium import st_folium
 from gtts import gTTS
 
 st.set_page_config(
@@ -403,6 +403,7 @@ def reset_reading_state(owner):
         "grammar": {},
         "country": None,
         "visited": [],
+        "destination_map_click": None,
         "attempt_id": str(uuid4()),
     }
 
@@ -829,172 +830,130 @@ def render_destinations(state):
     st.subheader("7️⃣ Destinations")
     st.write(
         "Explore the five countries mentioned in the passage. "
-        "Click a red dot on the map to see the country name. "
-        "Then select a destination below to view its flag and description."
+        "Choose a country either on the map or with the buttons below. "
+        "Both views will stay synchronized."
     )
 
-    marker_data = [
-        {
-            "country": item["country"],
-            "flag": item["flag"],
-            "lat": item["lat"],
-            "lon": item["lon"],
-        }
-        for item in COUNTRIES
-    ]
+    state.setdefault("destination_map_click", None)
 
-    markers_json = json.dumps(marker_data, ensure_ascii=False)
-
-    # Bright, readable world map with clickable red markers.
-    # This uses Streamlit's built-in HTML component, so no extra Python package is required.
-    map_html = f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <meta charset="utf-8" />
-        <meta
-            name="viewport"
-            content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
-        />
-        <link
-            rel="stylesheet"
-            href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        />
-        <style>
-            html, body {{
-                margin: 0;
-                padding: 0;
-                background: #ffffff;
-            }}
-
-            #destination-map {{
-                width: 100%;
-                height: 520px;
-                border: 1px solid #d9e0e7;
-                border-radius: 14px;
-                overflow: hidden;
-                background: #dceef8;
-            }}
-
-            .leaflet-container {{
-                font-family:
-                    -apple-system,
-                    BlinkMacSystemFont,
-                    "Segoe UI",
-                    Arial,
-                    sans-serif;
-                background: #dceef8;
-            }}
-
-            .leaflet-control-zoom a {{
-                color: #253238 !important;
-            }}
-
-            .country-popup .leaflet-popup-content-wrapper {{
-                border-radius: 14px;
-                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-            }}
-
-            .country-popup .leaflet-popup-content {{
-                margin: 10px 14px;
-                font-size: 16px;
-                line-height: 1.4;
-                white-space: nowrap;
-            }}
-
-            .country-name {{
-                color: #20242a;
-                font-weight: 700;
-            }}
-        </style>
-    </head>
-    <body>
-        <div id="destination-map"></div>
-
-        <script
-            src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
-        </script>
-
-        <script>
-            const map = L.map("destination-map", {{
-                zoomControl: true,
-                worldCopyJump: true,
-                minZoom: 1,
-                maxZoom: 6,
-                zoomSnap: 0.25
-            }}).setView([18, 20], 1.5);
-
-            L.tileLayer(
-                "https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png",
-                {{
-                    maxZoom: 19,
-                    attribution: "&copy; OpenStreetMap contributors"
-                }}
-            ).addTo(map);
-
-            const countries = {markers_json};
-
-            countries.forEach((country) => {{
-                const marker = L.circleMarker(
-                    [country.lat, country.lon],
-                    {{
-                        radius: 9,
-                        color: "#ffffff",
-                        weight: 2,
-                        opacity: 1,
-                        fillColor: "#d9485f",
-                        fillOpacity: 0.95
-                    }}
-                ).addTo(map);
-
-                marker.bindPopup(
-                    `<span class="country-name">${{country.flag}} ${{country.country}}</span>`,
-                    {{
-                        className: "country-popup",
-                        closeButton: false,
-                        offset: [0, -4]
-                    }}
-                );
-
-                marker.on("click", function () {{
-                    this.openPopup();
-                }});
-
-                marker.on("mouseover", function () {{
-                    this.setRadius(11);
-                }});
-
-                marker.on("mouseout", function () {{
-                    this.setRadius(9);
-                }});
-            }});
-        </script>
-    </body>
-    </html>
-    """
-
-    components.html(
-        map_html,
-        height=540,
-        scrolling=False,
+    selected_code = state.get("country")
+    selected_country = next(
+        (
+            item
+            for item in COUNTRIES
+            if item["code"] == selected_code
+        ),
+        None,
     )
+
+    # Bright world map. The selected country automatically opens its popup.
+    destination_map = folium.Map(
+        location=[18, 20],
+        zoom_start=1.45,
+        min_zoom=1,
+        max_zoom=6,
+        tiles="OpenStreetMap",
+        control_scale=False,
+        zoom_control=True,
+        world_copy_jump=True,
+    )
+
+    for country in COUNTRIES:
+        is_selected = country["code"] == selected_code
+
+        popup = folium.Popup(
+            html=(
+                f"<div style='font-size:16px;font-weight:700;"
+                f"white-space:nowrap;padding:2px 4px;'>"
+                f"{country['flag']} {country['country']}</div>"
+            ),
+            max_width=220,
+            show=is_selected,
+        )
+
+        folium.CircleMarker(
+            location=[country["lat"], country["lon"]],
+            radius=11 if is_selected else 9,
+            color="#ffffff",
+            weight=3 if is_selected else 2,
+            opacity=1,
+            fill=True,
+            fill_color="#d9485f",
+            fill_opacity=1,
+            popup=popup,
+            tooltip=country["country"],
+        ).add_to(destination_map)
+
+    map_result = st_folium(
+        destination_map,
+        height=520,
+        use_container_width=True,
+        key=f"reading_destination_map_{selected_code or 'none'}",
+        returned_objects=["last_object_clicked"],
+    )
+
+    # Map -> Streamlit state:
+    # Clicking one of the red country markers updates the description below.
+    clicked = (map_result or {}).get("last_object_clicked")
+    if clicked:
+        clicked_lat = clicked.get("lat")
+        clicked_lon = clicked.get("lng", clicked.get("lon"))
+
+        if clicked_lat is not None and clicked_lon is not None:
+            click_signature = f"{float(clicked_lat):.5f},{float(clicked_lon):.5f}"
+
+            if click_signature != state.get("destination_map_click"):
+                state["destination_map_click"] = click_signature
+
+                nearest = min(
+                    COUNTRIES,
+                    key=lambda item: (
+                        (float(clicked_lat) - item["lat"]) ** 2
+                        + (float(clicked_lon) - item["lon"]) ** 2
+                    ),
+                )
+
+                distance_squared = (
+                    (float(clicked_lat) - nearest["lat"]) ** 2
+                    + (float(clicked_lon) - nearest["lon"]) ** 2
+                )
+
+                # A marker click is effectively at the marker's own coordinates.
+                # The tolerance prevents ordinary map-background clicks from
+                # accidentally selecting the nearest country.
+                if distance_squared <= 1.0:
+                    state["country"] = nearest["code"]
+
+                    if nearest["code"] not in state["visited"]:
+                        state["visited"].append(nearest["code"])
+
+                    st.rerun()
 
     st.caption(
-        "🔴 Click a red dot to see the country name. "
-        "Use the destination buttons below to open the birthday-tradition card."
+        "🔴 Click a red dot on the map, or use a country button below. "
+        "The popup and the birthday-tradition card will show the same country."
     )
 
+    # Buttons -> Streamlit state -> map:
+    # Selecting a button reruns the page with that country's popup open.
     cols = st.columns(5)
     for idx, country in enumerate(COUNTRIES):
         with cols[idx]:
+            is_selected = country["code"] == state.get("country")
+
             if st.button(
                 f"{country['flag']} {country['country']}",
                 key=f"reading_country_{country['code']}",
+                type="primary" if is_selected else "secondary",
                 use_container_width=True,
             ):
                 state["country"] = country["code"]
+                state["destination_map_click"] = None
+
                 if country["code"] not in state["visited"]:
                     state["visited"].append(country["code"])
+
+                st.rerun()
 
     selected = next(
         (
