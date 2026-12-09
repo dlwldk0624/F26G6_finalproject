@@ -121,7 +121,7 @@ Students explore country-by-country reading cards (e.g., Korea, China, Mexico, A
 - **Video title:** App Tour Video
 - **Duration:** 5 minutes
 - **Language:** English
-- **Video link:** https://youtu.be/AAxFaIlCaRY?si=V8qWSxmfvzCPwllA
+- **Video link:** https://youtu.be/Or1lfZWXsmU
 
 Visitors will get a quick overview of the **Birthday English Trip** web app and see how to navigate its main pages, use key learning features like the Observation Cards, TTS reading support, and quizzes, and save their notes and scores.
 
