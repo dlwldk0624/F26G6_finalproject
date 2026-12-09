@@ -171,8 +171,8 @@ and developing digital learning resources.]
 
 ## 10. Final Project Checklist
 
-- [✅] Selected a textbook lesson
-- [✅] Identified two complementary learning focuses
+[✅] Selected a textbook lesson
+[✅] Identified two complementary learning focuses
 - [ ] Defined clear learning objectives
 - [ ] Developed a lesson plan
 - [ ] Built a multipage Streamlit app
