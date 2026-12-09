@@ -380,7 +380,7 @@ with tab2:
     with vid_col:
 
         st.video(
-            "https://www.youtube.com/watch?v=t0Q2otsqC4I"
+            "https://youtu.be/zTSIQOM0vNc"
         )
 
     with note_col:
