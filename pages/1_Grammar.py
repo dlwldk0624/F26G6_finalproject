@@ -432,13 +432,10 @@ with tab2:
     with vid_col:
 
         st.video(
-            "https://www.youtube.com/watch?v=t0Q2otsqC4I"
+            "https://www.youtube.com/watch?v=zTSIQOM0vNc"
         )
 
-        st.caption(
-            "Note: Replace the YouTube URL in "
-            "`pages/1_Grammar.py` with your own lesson video link."
-        )
+       
 
 
     with note_col:
