@@ -1,14 +1,5 @@
-# 🎓 Final Project: [Project Title]
+# 🎓 Final Project: Birthday English Trip
 
-> **Template Instructions**
->
-> This template provides a basic structure for your final project.
-> You may add, modify, or reorganize sections as needed to suit
-> your lesson design.
->
-> Replace the placeholders with your own content.
-> You may delete these instructions and other guiding questions
-> after copying this template into your README.md file.
 
 ## 1. Project Information
 
@@ -18,8 +9,8 @@
 | Members | 이지아, 정예원, 최동빈 |
 | Selected textbook lesson | Lesson 5 |
 | Lesson topic | Happy Birthday Around the World |
-| Target learners | [School level and grade] |
-| Lesson duration | [e.g., 45 minutes] |
+| Target learners | Middle School Grade 1 |
+| Lesson duration | 45 minutes |
 | Learning Focus 1 | Grammar |
 | Learning Focus 2 | Reading |
 | Streamlit website | [Website link] |
@@ -27,29 +18,26 @@
 
 ## 2. Lesson Overview
 
-[Briefly introduce the lesson topic, target learners,
-and the overall purpose of your lesson.]
+**Birthday English Trip** is a travel-themed Streamlit web app for 1st-year middle school students based on Lesson 5, "Happy Birthday Around the World." Students inductively learn target grammar (When + dates, Why ~? / Because ~.) and read about diverse global birthday traditions through interactive tasks and instant feedback.
 
 ### Learning Objectives
 
 By the end of the lesson, students will be able to:
 
-- [Learning objective related to Focus 1]
-- [Learning objective related to Focus 2]
-- [Additional learning objective, if needed]
+- Ask and answer about birthday dates and reasons using When, ordinal numbers (1st, 2nd, 3rd, 24th), and Why ~? / Because ~.
+- Read short passages about birthday traditions around the world and identify key cultural details.
+- Write about their own birthday traditions using the target grammar and vocabulary.
 
 ## 3. Lesson Plan
 
-[Describe the overall sequence of your lesson.
-Adjust the stages and time allocation as needed.]
 
 | Stage | Time | Teacher Activities | Learner Activities | Digital Resources |
 |---|---:|---|---|---|
-| Introduction | [ ] min | | | |
-| Learning Activity 1 | [ ] min | | | |
-| Learning Activity 2 | [ ] min | | | |
-| Review and Assessment | [ ] min | | | |
-| **Total** | **[ ] min** | | | |
+| Introduction | 5 min | Introduce the Birthday English Trip theme and ask about students' birthdays. | Share birthdays and log into the ⁠Home⁠ page. | Streamlit App (⁠Home⁠) |
+| Learning Activity 1 | 15 min | Guide the 4-stage inductive grammar flow and clarify rules on When, Why/Because, and dates. | Infer rules from examples, watch the video, write notes, and take the quiz. | Streamlit App (⁠Grammar⁠), Video, Supabase |
+| Learning Activity 2 | 20 min | Preview key vocabulary and facilitate global reading comprehension checks. | Read country birthday passages and complete matching/quiz tasks. | Streamlit App (⁠Reading⁠) |
+| Review and Assessment | 5 min | Review key grammar and cultural points; check student scores. | Review saved grammar notes and quiz feedback. | Streamlit App (⁠Review⁠), Supabase |
+| **Total** | **45 min** | | | |
 
 ## 4. Learning Activities
 
