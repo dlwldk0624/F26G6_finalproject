@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from io import BytesIO
 from uuid import uuid4
@@ -7,6 +8,8 @@ import pydeck as pdk
 from gtts import gTTS
 
 LESSON_ID = "Lesson 5"
+logger = logging.getLogger(__name__)
+READING_SCORES_TABLE = "reading_scores"
 STAGES = ["Before Reading", "Read / Listen", "Skimming", "Scanning",
           "Check", "Find the Grammar!", "Destinations"]
 
@@ -19,7 +22,6 @@ PASSAGE = [
     "Finally, the friends bring a cake with thirteen candles. “Make a wish!” they shout. Hajun closes his eyes and makes a wish. Then he blows out the candles. “This is my best birthday! I have birthday traditions from five countries.” Lena smiles. “Now I can say it. Happy birthday, Hajun!”",
 ]
 
-# Question, choices, correct index, feedback
 SKIM = [
     ("What is the main idea of the passage?", ["Hajun learns about birthday traditions from different countries.", "Hajun learns how to cook at camp.", "Hajun plans a trip to Germany."], 0, "The whole story is about Hajun’s birthday and traditions from five countries."),
     ("Which is the best title for the passage?", ["A Bowl of Noodles", "Hajun’s Birthday Around the World", "The Last Dinner at Camp"], 1, "This title covers the whole celebration, not just one event."),
@@ -49,7 +51,6 @@ GRAMMAR = [
 ]
 DISTRACTORS = ["Tomorrow", "thirteen tomorrow", "At lunch", "In the evening", "Finally", "thirteen candles"]
 
-# code, country, flag, latitude, longitude, tradition, evidence, greeting, language, TTS locale
 COUNTRIES = [
     ("de", "Germany", "🇩🇪", 51.16, 10.45, "An early birthday greeting brings bad luck.", "“Because in Germany, an early ‘happy birthday’ brings bad luck,” Lena says.", "Alles Gute zum Geburtstag!", "German", "de"),
     ("kr", "Korea", "🇰🇷", 36.50, 127.90, "People eat seaweed soup on birthdays. It reminds them of their moms.", "“In Korea, we eat seaweed soup on our birthday,” Hajun says.", "생일 축하해요!", "Korean", "ko"),
@@ -59,38 +60,37 @@ COUNTRIES = [
 ]
 GUIDES = ["What do you already know about birthdays?", "Listen while you read.", "Look for the big idea.", "Search for specific details.", "Use the passage to support your answers.", "Use what you learned in Learning Focus 1.", "Visit all five countries!"]
 
-@st.cache_data(show_spinner=False, max_entries=32)
-def make_audio(text, lang="en", tld="com"):
-    buffer = BytesIO()
-    gTTS(text=text, lang=lang, tld=tld, timeout=15).write_to_fp(buffer)
-    return buffer.getvalue()
+def get_supabase_client(user_id):
+    client = st.session_state.get("supabase_client")
+    if not client or not user_id:
+        raise RuntimeError("Sign in from Home before saving your work.")
+    session = client.auth.get_session()
+    if not session or not session.user or str(session.user.id) != str(user_id):
+        raise RuntimeError("Your sign-in session has expired. Sign in again from Home.")
+    return client
 
 
-def play_audio(text, lang="en", tld="com", autoplay=False):
+def log_failure(action, exc):
+    logger.warning("%s failed (%s)", action, type(exc).__name__)
+
+
+def load_reading_scores(user_id):
+    client = get_supabase_client(user_id)
+    rows = (client.table(READING_SCORES_TABLE)
+            .select("attempt_id,user_id,lesson_id,activity_id,score,total,percentage,answers,completed_at")
+            .eq("user_id", user_id).eq("lesson_id", LESSON_ID)
+            .order("completed_at", desc=True).limit(100).execute().data)
+    return rows or []
+
+
+def save_reading_score(result):
     try:
-        with st.spinner("Preparing audio..."):
-            data = make_audio(text, lang, tld)
-        st.audio(data, format="audio/mp3", autoplay=autoplay)
-    except Exception:
-        st.warning("Audio is unavailable. Please try again or check your connection.")
-
-
-def render_reading():
-    user = st.session_state.get("user")
-    user_id = user.get("id") if isinstance(user, dict) else getattr(user, "id", None)
-    user_id = str(user_id) if user_id else None
-    owner = user_id or "guest"
-    if ("reading_state" not in st.session_state or
-            st.session_state.reading_state["owner"] != owner):
-        st.session_state.reading_state = dict(
-            owner=owner, epoch=uuid4().hex, stage=0, done=set(),
-            prediction=None, fulltext=False, focus=False, audio=None,
-            autoplay=False, quizzes={}, grammar=0, grammar_try=0,
-            country=None, visited=set(), map_full=False, map_rev=0,
-            zoom=0.5, center=[10, 0], last_selection=(),
-        )
-    s = st.session_state.reading_state
-    prefix = "reading_" + s["epoch"] + "_"
-    nav_key = prefix + "nav"
-
-    def go(stage):
+        client = get_supabase_client(result["user_id"])
+        fields = ("attempt_id", "user_id", "lesson_id", "activity_id", "score",
+                  "total", "percentage", "answers", "completed_at")
+        payload = {field: result[field] for field in fields}
+        client.table(READING_SCORES_TABLE).upsert(
+            payload, on_conflict="attempt_id", ignore_duplicates=True).execute()
+        rows = (client.table(READING_SCORES_TABLE).select("score,total,answers")
+                .eq("user_id", result["user_id"]).eq("lesson_id", LESSON_ID)
+                .eq("attempt_id", result["attempt_id"]).limit(1).execute().data)
