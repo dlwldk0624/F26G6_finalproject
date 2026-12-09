@@ -17,7 +17,7 @@ st.set_page_config(
 )
 
 logger = logging.getLogger(__name__)
-APP_TOUR_VIDEO_URL = "https://youtu.be/AAxFaIlCaRY"
+APP_TOUR_VIDEO_URL = "https://youtu.be/Or1lfZWXsmU"
 
 
 def is_privileged_key(key):
