@@ -855,6 +855,7 @@ def render_destinations(state):
         tiles="OpenStreetMap",
         control_scale=False,
         zoom_control=True,
+        double_click_zoom=False,
         world_copy_jump=True,
     )
 
