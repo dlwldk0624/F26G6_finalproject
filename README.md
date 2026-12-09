@@ -41,32 +41,32 @@ By the end of the lesson, students will be able to:
 
 ## 4. Learning Activities
 
-### 4.1. Learning Focus 1: [Language Learning Area]
+### 4.1. Learning Focus 1: Grammar
 
-**Activity Title:** [Title]
+**Activity Title:** Grammar: Language Focus
 
 **Learning Objective**
 
-[What will students learn through this activity?]
+Students will inductively identify the rules for asking and answering with When / Why and expressing dates using on + Month + Ordinal (1st, 2nd, 3rd, 24th), and apply them accurately.
 
 **Activity Description**
 
-[Briefly describe the activity and how it works.]
+The ⁠Grammar⁠ page is structured around two inductive observation cards: **Observation Card A: Asking & Answering (When / Why)** and **Observation Card B: Dates & Ordinal Numbers (on + Month + Ordinal)**. For both cards, students examine example patterns first, watch the explanatory video, record their own grammar rules and example sentences (saved to Supabase), and complete an instant-feedback quiz.
 
 **Teacher Activities**
 
-- [What will the teacher do?]
-- [How will the teacher guide or support learners?]
+- Introduce Observation Cards A and B, guiding students to analyze the example pairs before watching the explanatory videos.
+- Monitor students as they work through both cards and scaffold common trouble spots (e.g., Why/Because pairing, preposition on + ordinal endings).
 
 **Learner Activities**
 
-- [What will the learners do?]
-- [How will they practice or demonstrate their learning?]
+- **Observation Card A (Asking & Answering: When / Why)** and **Observation Card B (Dates & Ordinal Numbers: on + Month + Ordinal)** to infer grammar patterns from example pairs, then watch the explanatory video to verify their rules.
+- Write their own summarized grammar rules and original example sentences (saved to Supabase) and complete the instant-feedback quiz to demonstrate accurate use of *When, Why/Because*, and *on + Month + Ordinal*.
 
 **Digital Resources**
 
-- [Name or link of the app or digital resource]
-- [How does the resource support learning?]
+- (https://birthday-english-trip.streamlit.app/Grammar) and Supabase
+- The ⁠Grammar⁠ page guides self-paced inductive discovery through Observation Cards A & B, a distraction-free full-screen study mode, and instant-feedback quizzes, while Supabase saves each student's custom rules, example sentences, and quiz scores for review.
 
 **Assessment and Feedback**
 
