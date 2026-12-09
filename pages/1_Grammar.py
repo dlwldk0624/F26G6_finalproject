@@ -1,11 +1,9 @@
 import logging
-from uuid import uuid4
 
 import streamlit as st
 
 LESSON_ID = "Lesson 5"
 GRAMMAR_NOTES_TABLE = "grammar_notes"
-GRAMMAR_SCORES_TABLE = "grammar_scores"
 logger = logging.getLogger(__name__)
 
 
@@ -69,55 +67,6 @@ def save_grammar_note(user_id, lesson_id, rule_summary, custom_examples):
         return False, "Could not save your notes. Check your sign-in or database connection and try again."
 
 
-def save_grammar_score(user_id, lesson_id, score, total, attempt_id):
-    try:
-        client = get_supabase_client(user_id)
-        payload = dict(
-            user_id=user_id,
-            lesson_id=lesson_id,
-            score=score,
-            total=total,
-            attempt_id=attempt_id,
-        )
-        client.table(GRAMMAR_SCORES_TABLE).upsert(
-            payload, on_conflict="attempt_id", ignore_duplicates=True
-        ).execute()
-        rows = (
-            client.table(GRAMMAR_SCORES_TABLE)
-            .select("score,total")
-            .eq("user_id", user_id)
-            .eq("lesson_id", lesson_id)
-            .eq("attempt_id", attempt_id)
-            .limit(1)
-            .execute()
-            .data
-        )
-        if not rows or rows[0]["score"] != score or rows[0]["total"] != total:
-            raise RuntimeError("Score could not be confirmed")
-        return True, "Your grammar score was saved to Supabase!"
-    except Exception as exc:
-        log_failure("Grammar score save", exc)
-        return False, "Could not confirm your saved score. Check your sign-in or connection and try again."
-
-
-def load_grammar_scores(user_id, lesson_id):
-    try:
-        client = get_supabase_client(user_id)
-        response = (
-            client.table(GRAMMAR_SCORES_TABLE)
-            .select("score,total,created_at")
-            .eq("user_id", user_id)
-            .eq("lesson_id", lesson_id)
-            .order("created_at", desc=True)
-            .limit(5)
-            .execute()
-        )
-        return response.data or []
-    except Exception as exc:
-        log_failure("Grammar score load", exc)
-        return []
-
-
 user = st.session_state.get("user")
 user_id = user.get("id") if isinstance(user, dict) else getattr(user, "id", None)
 user_id = str(user_id) if user_id else None
@@ -129,7 +78,6 @@ if st.session_state.get("grammar_owner") != owner:
             del st.session_state[key]
     st.session_state["grammar_owner"] = owner
 
-st.session_state.setdefault("grammar_attempt_id", str(uuid4()))
 st.session_state.setdefault("grammar_fullscreen", False)
 st.session_state.setdefault("grammar_quiz_attempt", 1)
 
@@ -432,11 +380,8 @@ with tab2:
     with vid_col:
 
         st.video(
-            "https://www.youtube.com/watch?v=zTSIQOM0vNc"
+            "https://www.youtube.com/watch?v=t0Q2otsqC4I"
         )
-
-       
-
 
     with note_col:
 
@@ -619,8 +564,7 @@ with tab4:
 
     st.markdown(
         "Choose an answer to see **instant feedback and a short "
-        "explanation**. Check your score, retry anytime, "
-        "or save your score when signed in!"
+        "explanation**. Check your score and retry anytime!"
     )
 
     QUIZ_DATA = [
@@ -817,13 +761,6 @@ with tab4:
                 "grammar_quiz_attempt"
             ] += 1
 
-            st.session_state["grammar_attempt_id"] = str(uuid4())
-
-            st.session_state.pop(
-                "score_saved_attempt_id",
-                None,
-            )
-
             st.rerun()
 
 
@@ -851,81 +788,3 @@ with tab4:
                 "💪 Review Step 1 and Step 2, "
                 "then give the quiz another try!"
             )
-
-
-        if user:
-
-            already_saved = (
-                st.session_state.get("score_saved_attempt_id")
-                == st.session_state["grammar_attempt_id"]
-            )
-
-            if st.button(
-                (
-                    "✅ Score Saved"
-                    if already_saved
-                    else "☁️ Save Score to Supabase"
-                ),
-                type="primary",
-                disabled=already_saved,
-            ):
-
-                ok, msg = save_grammar_score(
-                    user_id,
-                    LESSON_ID,
-                    score_100,
-                    100,
-                    st.session_state["grammar_attempt_id"],
-                )
-
-                if ok:
-
-                    st.session_state["score_saved_attempt_id"] = (
-                        st.session_state["grammar_attempt_id"]
-                    )
-
-                    st.success(msg)
-
-                else:
-
-                    st.error(msg)
-
-        else:
-
-            st.caption(
-                "💡 Sign in on the sidebar to save "
-                "your quiz scores to Supabase."
-            )
-
-
-    if user:
-
-        history = load_grammar_scores(
-            user_id,
-            LESSON_ID,
-        )
-
-        if history:
-
-            with st.expander(
-                "📊 My Recent Quiz Scores (Supabase)"
-            ):
-
-                for idx, rec in enumerate(
-                    history,
-                    start=1,
-                ):
-
-                    date_str = (
-                        rec.get(
-                            "created_at",
-                            "",
-                        )[:10]
-                    )
-
-                    st.write(
-                        f"{idx}. "
-                        f"**{rec.get('score', 0)} pts** "
-                        f"/ {rec.get('total', 100)} pts "
-                        f"*(Date: {date_str})*"
-                    )
