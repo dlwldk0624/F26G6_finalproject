@@ -335,7 +335,7 @@ These improvements could make the website more responsive to individual learner 
 |---|---|---|
 | 이지아 | [ChatGPT Conversation](https://chatgpt.com/share/6b194d06-97b0-83e8-9c93-e59607d705e1) | [ChatGPT_Final_Project_Log.pdf](https://drive.google.com/file/d/1ML8vqdFOTF9cbqRcC7EfMOZVMGkKWwxk/view?usp=sharing) |
 | 정예원 | [Gemini Conversation](https://share.gemini.google/dvYSu3cDhTSB) | [DL final.pdf](https://github.com/user-attachments/files/36094879/DL.final.pdf) |
-| 최동빈 | To be added | To be added |
+| 최동빈 | [ChatGPT Conversation](https://chatgpt.com/share/6b196665-117c-83e8-84b2-81dc7e635d06) | To be added |
 
 ---
 
