@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#102B59"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EAF4FC"
+textColor = "#102B59"
+font = "sans-serif"
+baseRadius = "0.65rem"
+buttonRadius = "0.65rem"
+
+[theme.sidebar]
+backgroundColor = "#EAF4FC"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#102B59"
