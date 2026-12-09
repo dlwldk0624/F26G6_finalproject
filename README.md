@@ -171,13 +171,13 @@ and developing digital learning resources.]
 
 ## 10. Final Project Checklist
 
-[✅] Selected a textbook lesson
-[✅] Identified two complementary learning focuses
-- [ ] Defined clear learning objectives
-- [ ] Developed a lesson plan
+- ✅ Selected a textbook lesson
+- ✅ Identified two complementary learning focuses
+- [ㅇ ] Defined clear learning objectives
+- [ 0] Developed a lesson plan
 - [ ] Built a multipage Streamlit app
-- [ ] Integrated digital learning activities
-- [ ] Tested page navigation and external links
+- [o ] Integrated digital learning activities
+- [O ] Tested page navigation and external links
 - [ ] Tested all learning activities and functions
 - [ ] Checked classroom usability
 - [ ] Deployed the app to Streamlit Cloud
