@@ -160,8 +160,9 @@ Consider the following questions:
 ### Generative AI
 
 - AI tools used: Chat GPT, Gemini
-- Conversation share link(s): [Insert link(s)]
-- Conversation log PDF(s): [Filename(s) or link(s)]
+- Conversation share link(s): https://share.gemini.google/dvYSu3cDhTSB
+- Conversation log PDF(s): DL final.pdf(https://github.com/user-attachments/files/36094879/DL.final.pdf)
+
 
 ## 10. Final Project Checklist
 
@@ -179,8 +180,8 @@ Consider the following questions:
 - ✅ Added the video link to the website
 - ✅ Prepared two representative activity demonstrations
 - ✅ Prepared the group presentation
-- [ ] Prepared AI conversation share links and PDFs for submission
-- [ ] Submit Final project link and files online
+- ✅ Prepared AI conversation share links and PDFs for submission
+- ✅ Submit Final project link and files online
 
 ---
 
