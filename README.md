@@ -128,40 +128,34 @@ guided tour of the website.]
 
 ## 7. Design Rationale
 
-[Explain the educational reasons behind your lesson
-and website design.]
 
 Consider the following questions:
 
-- Why did you choose these two learning focuses?
-- How are the two learning focuses connected?
-- Why did you choose these particular learning activities?
-- How do digital resources enhance students' learning?
-- What makes your lesson suitable for the target learners?
+
+- Why did you choose these two learning focuses? Grammar and Reading are the core pillars for understanding and communicating about Lesson 5 (Happy Birthday Around the World). Mastering When / Why questions and date expressions (on + Month + Ordinal) gives learners the grammatical foundation needed to read informational texts about global birthday traditions accurately.
+- How are the two learning focuses connected? The target structures learned in ⁠Grammar⁠—asking when birthdays happen and why specific customs exist (Why ~? / Because ~.)—are directly recycled throughout the ⁠Reading⁠ passages and comprehension checks, and are ultimately integrated in the ⁠Final Challenge⁠ page.
+- Why did you choose these particular learning activities? Instead of passive rule memorization, **Observation Card A** *(Asking & Answering: When / Why)* and **Observation Card B** *(Dates & Ordinal Numbers: on + Month + Ordinal)* guide students to discover patterns inductively before confirming them via video and writing their own notes. Pairing this with country-themed reading cards and a culminating ⁠Final Challenge⁠ builds both analytical thinking and meaningful comprehension.
+- How do digital resources enhance students' learning? Built with **Streamlit** and **Supabase**, **Birthday English Trip** offers a clean, distraction-free interface (including a full-screen study mode) and instant automated quiz feedback. Database integration (⁠My Results⁠) persists each student's custom grammar rules, example sentences, and quiz scores across sessions, supporting individualized review and teacher monitoring.
+- What makes your lesson suitable for the target learners? 1st-year middle school students engage well with relatable, culturally rich themes like birthdays framed as a virtual world trip. Bite-sized visual cards, scaffolded vocabulary, and self-paced interactive tasks accommodate varying proficiency levels within the same classroom.
 
 ## 8. Group Reflection
 
-[Reflect on your experience of designing a lesson
-and developing digital learning resources.]
 
-- What did your group learn from this project?
-- What challenges did you encounter, and how did you address them?
-- What would you improve before using this lesson
-  in an actual classroom?
+- What did your group learn from this project? We learned how to bridge English language pedagogy and educational technology—translating inductive grammar instruction and scaffolded reading into a cohesive, multipage web application. Working together also taught us how to align lesson stages and database functionality (⁠Supabase⁠) around clear learning objectives.
+- What challenges did you encounter, and how did you address them? Designing a smooth, intuitive flow across multiple pages (⁠Home⁠, ⁠Grammar⁠, ⁠Reading⁠, ⁠Final Challenge⁠, ⁠My Results⁠) while keeping each student's notes and scores persistent was challenging. We addressed this by organizing grammar into two structured observation cards, adding a full-screen study mode to reduce visual clutter, and connecting Supabase for reliable user authentication and progress tracking.
+- What would you improve before using this lesson in an actual classroom? Before using this lesson in an actual middle school classroom, we would add a real-time class sharing board where students can post and react to each other's birthday traditions, as well as a teacher admin dashboard to view whole-class analytics at a glance.
 
 ## 9. Resources and AI Use
 
 ### Learning Materials and References
 
-- [Textbook information]
-- [External learning materials or websites, if used]
-- [Other references, if applicable]
+- https://mk316.github.io/Lessons/lessons/lesson5/Lesson5.html
 
 ### Digital Tools
 
 - Streamlit
 - GitHub
-- [Other tools, if used]
+- Supabase
 
 ### Generative AI
 
