@@ -450,13 +450,30 @@ AIR_PLANE = """<img class="air-plane" src="data:image/png;base64,iVBORw0KGgoAAAA
 AIR_CLOUDS = """<img class="air-clouds" src="data:image/png;base64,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" alt="" />"""
 
 
+def teacher_mode_available():
+    user = st.session_state.get("user")
+    client = st.session_state.get("supabase_client")
+    if not isinstance(user, dict) or not user.get("id") or client is None:
+        return False
+    uid = str(user["id"])
+    try:
+        session = client.auth.get_session()
+        if not session or not session.user or str(session.user.id) != uid:
+            return False
+        rows = client.table("teacher_accounts").select("user_id").eq("user_id", uid).limit(1).execute().data
+        return bool(rows and str(rows[0]["user_id"]) == uid)
+    except Exception as exc:
+        logger.warning("Teacher authorization unavailable (%s)", type(exc).__name__)
+        return False
+
+
 def render_air_style():
     st.html(AIR_STYLE)
 
 
 def render_air_sidebar():
     st.html(f'<div class="air-side-brand">{AIR_ICON}<span>BIRTHDAY<br>ENGLISH TRIP</span></div>')
-    for i, page in enumerate((instructions_page, grammar_page, reading_page, challenge_page, results_page)):
+    for i, page in enumerate(available_pages):
         selected = current_page.url_path == page.url_path
         with st.container(key="air_nav_active" if selected else f"air_nav_{i}"):
             st.page_link(page, use_container_width=True)
@@ -622,10 +639,13 @@ results_page = st.Page(
 
 render_air_style()
 
-current_page = st.navigation(
-    [instructions_page, grammar_page, reading_page, challenge_page, results_page],
-    position="hidden",
-)
+teacher_mode_enabled = teacher_mode_available()
+available_pages = [instructions_page, grammar_page, reading_page, challenge_page, results_page]
+if teacher_mode_enabled:
+    teacher_page = st.Page("pages/5_Teacher_Dashboard.py", title="Teacher Dashboard", icon="👩‍🏫", url_path="teacher_dashboard")
+    available_pages.append(teacher_page)
+
+current_page = st.navigation(available_pages, position="hidden")
 
 
 if "user" not in st.session_state:
@@ -637,7 +657,7 @@ if st.session_state.get("user") and st.session_state.get("supabase_client") is N
 
 with st.sidebar:
     render_air_sidebar()
-    st.header("👤 Student Account")
+    st.header("👩‍🏫 Teacher Account" if teacher_mode_enabled else "👤 Student Account")
     notice = st.session_state.pop("account_notice", None)
     if notice:
         (st.success if notice[0] else st.warning)(notice[1])
@@ -652,6 +672,8 @@ with st.sidebar:
     if user:
         st.success("Signed in as:")
         st.write(user.get("username") or "Student")
+        if teacher_mode_enabled:
+            st.caption("Approved teacher · Select Teacher Dashboard or return to any student page.")
         if st.button("Sign Out", use_container_width=True):
             ok, msg = sign_out()
             notify_and_rerun(ok, msg)
