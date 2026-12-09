@@ -1,11 +1,5 @@
-# 반드시 파일 상단에 있어야 함
 from datetime import datetime
 import streamlit as st
-
-
-# =========================================================
-# Submitted Result Screen
-# =========================================================
 
 if st.session_state.get("final_challenge_submitted", False):
 
@@ -61,38 +55,28 @@ if st.session_state.get("final_challenge_submitted", False):
         col1, col2 = st.columns(2)
 
         with col1:
-
             if st.button(
                 "🔄 Retake Challenge",
                 type="primary",
                 use_container_width=True,
             ):
-
                 st.session_state.final_challenge_answers = {}
                 st.session_state.final_challenge_index = 0
                 st.session_state.final_challenge_submitted = False
                 st.session_state.final_challenge_result = None
                 st.session_state.final_challenge_attempt += 1
-
                 st.rerun()
 
         with col2:
-
             if st.button(
                 "📊 View My Results",
                 use_container_width=True,
             ):
-
                 st.switch_page(
                     "pages/4_My_Results.py"
                 )
 
     st.stop()
-
-
-# =========================================================
-# Current Question / Progress
-# =========================================================
 
 idx = st.session_state.final_challenge_index
 
@@ -112,7 +96,6 @@ answered = len(
     st.session_state.final_challenge_answers
 )
 
-
 st.progress(
     (idx + 1) / len(ALL_QUESTIONS),
     text=(
@@ -120,11 +103,6 @@ st.progress(
         f"· {answered} answered"
     ),
 )
-
-
-# =========================================================
-# Section Information
-# =========================================================
 
 if idx < len(GRAMMAR_QUESTIONS):
 
@@ -148,7 +126,6 @@ else:
         f"of {len(READING_QUESTIONS)}"
     )
 
-
 section_icon = (
     "🧩"
     if section_name == "Grammar"
@@ -163,11 +140,6 @@ st.caption(
     section_count
 )
 
-
-# =========================================================
-# Reading Passage
-# =========================================================
-
 if section_name == "Reading":
 
     with st.container(
@@ -181,11 +153,6 @@ if section_name == "Reading":
         st.write(
             READING_PASSAGE
         )
-
-
-# =========================================================
-# Question Card
-# =========================================================
 
 with st.container(
     border=True
@@ -222,7 +189,6 @@ with st.container(
 
         default_index = None
 
-
     selected = st.radio(
         "Choose one answer:",
         current["options"],
@@ -235,22 +201,15 @@ with st.container(
         label_visibility="collapsed",
     )
 
-
     if selected is not None:
 
         st.session_state.final_challenge_answers[
             current["id"]
         ] = selected
 
-
-# =========================================================
-# Previous / Next Navigation
-# =========================================================
-
 nav_left, nav_mid, nav_right = st.columns(
     [1, 2, 1]
 )
-
 
 with nav_left:
 
@@ -261,9 +220,7 @@ with nav_left:
     ):
 
         st.session_state.final_challenge_index -= 1
-
         st.rerun()
-
 
 with nav_mid:
 
@@ -277,7 +234,6 @@ with nav_mid:
         text_alignment="center",
     )
 
-
 with nav_right:
 
     if idx < len(ALL_QUESTIONS) - 1:
@@ -289,16 +245,9 @@ with nav_right:
         ):
 
             st.session_state.final_challenge_index += 1
-
             st.rerun()
 
-
-# =========================================================
-# Submit Challenge
-# =========================================================
-
 st.divider()
-
 
 if idx == len(ALL_QUESTIONS) - 1:
 
@@ -309,14 +258,12 @@ if idx == len(ALL_QUESTIONS) - 1:
         not in st.session_state.final_challenge_answers
     ]
 
-
     if missing:
 
         st.warning(
             "Please answer all questions before submitting. "
             f"{len(missing)} question(s) left."
         )
-
 
     if st.button(
         "✅ Submit Challenge",
@@ -333,7 +280,6 @@ if idx == len(ALL_QUESTIONS) - 1:
             for question in GRAMMAR_QUESTIONS
         )
 
-
         reading_score = sum(
             st.session_state.final_challenge_answers.get(
                 question["id"]
@@ -342,46 +288,36 @@ if idx == len(ALL_QUESTIONS) - 1:
             for question in READING_QUESTIONS
         )
 
-
         result = {
             "lesson_id": LESSON_ID,
-
             "grammar_score": int(
                 grammar_score
             ),
-
             "reading_score": int(
                 reading_score
             ),
-
             "total_score": int(
                 grammar_score
                 + reading_score
             ),
-
             "total_questions": len(
                 ALL_QUESTIONS
             ),
-
             "answers": dict(
                 st.session_state.final_challenge_answers
             ),
-
             "submitted_at": datetime.now().isoformat(
                 timespec="seconds"
             ),
-
             "attempt": (
                 st.session_state.final_challenge_attempt
             ),
-
             "user_id": (
                 user.get("id")
                 if isinstance(user, dict)
                 else None
             ),
         }
-
 
         history = st.session_state.get(
             "challenge_results_history",
