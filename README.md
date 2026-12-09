@@ -173,18 +173,18 @@ and developing digital learning resources.]
 
 - ✅ Selected a textbook lesson
 - ✅ Identified two complementary learning focuses
-- [ㅇ ] Defined clear learning objectives
-- [ 0] Developed a lesson plan
-- [ ] Built a multipage Streamlit app
-- [o ] Integrated digital learning activities
-- [O ] Tested page navigation and external links
-- [ ] Tested all learning activities and functions
-- [ ] Checked classroom usability
-- [ ] Deployed the app to Streamlit Cloud
+- ✅ Defined clear learning objectives
+- ✅ Developed a lesson plan
+- ✅ Built a multipage Streamlit app
+- ✅ Integrated digital learning activities
+- ✅ Tested page navigation and external links
+- ✅ Tested all learning activities and functions
+- ✅ Checked classroom usability
+- ✅ Deployed the app to Streamlit Cloud
 - [ ] Created a 3–5 minute video tour in English
 - [ ] Added the video link to the website
-- [ ] Prepared two representative activity demonstrations
-- [ ] Prepared the group presentation
+- ✅ Prepared two representative activity demonstrations
+- ✅ Prepared the group presentation
 - [ ] Prepared AI conversation share links and PDFs for submission
 - [ ] Submit Final project link and files online
 
